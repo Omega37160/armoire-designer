@@ -36,6 +36,13 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   `toast()`, `dl(nom,données,type)`, `esc`, `fN`, `runChecks`, `wireCalc`, `bomRows`.
 - Modules : note de calcul (`noteModal`, `noteCalc`, `noteLoad`), câbles/thermique/prix, DXF, rapport HTML, révisions,
   aide (`HELP`, `showHelp`, `loadExample`).
+- Schéma (vue 'sch') : folios A4 paysage `FW×FH` = 1188×840 (4 unités/mm), cadre + zones 1…8/A…F + cartouche (`folFrame`).
+  `layoutSch()` → {pos,nF,sc} : équipements avec `fol` (n° de folio, 1-based) et `sp` (position libre {x,y}) sur l'objet
+  (S.devs ou S.door) ; les autres s'enchaînent après (2 lignes par folio, `schLay`). `schFreeze()` fige la répartition
+  avant toute modification manuelle. Titres/nb de folios : `S.opts.folT`, `S.opts.folN`. Panneau : `renderSchProps`, `folModal`.
+  Édition depuis le schéma : `schPlace` (catalogue → rail libre `freeSpot` en 3D), `schTerm` (câblage via `termClick`),
+  `addDoor(t,1)`. Bornes des éléments de porte réorientées pour le schéma par `sT()` (13/11/21/X1 en haut).
+  `schOut=true` pendant export/impression (pas de poignées ni de sélection).
 - Simulation (onglet Simulation, dock `#simdock`) : `SIM` (état d'exécution), `simD()` = S.sim {tags, prog (blocs ladder),
   gr (GRAFCET steps/trs, transition `any:true` = depuis n'importe quelle étape), inst (objets process), strict}.
   `stations()` regroupe CPU + modules Siemens collés et attribue %I/%Q ; `bindings()` déduit du câblage quelles sorties
