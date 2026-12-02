@@ -15,6 +15,8 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   Données utilisateur dans `%APPDATA%\Armoire Designer` (hors dossier d'installation Velopack).
   Version portable : même code compilé avec `ARMOIRE_PORTABLE=1` (`--target-dir target\portable`) →
   `Releases\ArmoireDesigner-Portable.exe`, données dans `.\ArmoireDesigner-donnees`, pas de mises à jour.
+  Runtime MSVC lié en statique (`rust\.cargo\config.toml`, `+crt-static`) : pas besoin de VCRUNTIME140.dll ;
+  seul WebView2 (présent sur Windows 10/11 à jour) est requis.
   `vpk pack` refuse une version déjà présente dans `Releases\` : augmenter `-Version`.
   CI : `.github\workflows\release.yml` (tag `v*.*.*` → Release GitHub via `vpk upload github`).
   `build.ps1` doit rester en UTF-8 **avec BOM** (Windows PowerShell 5.1).

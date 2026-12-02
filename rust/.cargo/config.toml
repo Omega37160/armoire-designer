@@ -1,0 +1,4 @@
+# Intègre le runtime Visual C++ (VCRUNTIME140.dll, etc.) dans l'exe :
+# l'application démarre sans le « Visual C++ Redistributable » installé.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
