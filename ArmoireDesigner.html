@@ -781,23 +781,8 @@ function schLay(items,pos,f){const X0=FX0+24,X1=FX1-24,R=[];let x=X0,y=FY0,pri=n
    const h=R.find(P=>x<P.x+P.w+SGAP/2&&x+w+SGAP/2>P.x&&y<P.y+SHT+90&&y+SHT+90>P.y);if(h){x=h.x+h.w+SGAP;continue}break}
   add(o.d,{x,y,w});x+=w+sgap(o.d)});
  return {bot,right}}
-function layoutSch(){
- const PL=plcPlan(),rows=schRows(PL.ids),man=[],auto=[];
- rows.forEach((r,ri)=>r.forEach(d=>{const o={d,ri};if(d.fol>0)(man[d.fol-1]=man[d.fol-1]||[]).push(o);else auto.push(o)}));
- const fols=[];for(let i=0;i<man.length;i++)fols.push(man[i]||[]);
- // équipements sans folio choisi : à la suite, 2 lignes par folio A4
- let cur=[];auto.forEach(o=>{if(cur.length&&schLay(cur.concat(o)).bot>FCAP){fols.push(cur);cur=[]}cur.push(o)});if(cur.length)fols.push(cur);
- const nN=Math.max(PL.pages.length?0:1,fols.length,O().folN|0),pos={},sc=[],top=FY0-82,plc=[],chF={};
- for(let f=0;f<nN;f++){const r=schLay(fols[f]||[],pos,f);sc[f]=Math.min(1,(FH-112-top)/Math.max(1,r.bot+112-top),(FX1-FX0)/Math.max(1,r.right+14-FX0))}
- // folios automate à la suite : configuration de chaque station puis un folio par module (8 voies)
- PL.pages.forEach((pg,i)=>{const f=nN+i;plc[f]=pg;sc[f]=1;
-  if(pg.type==='cfg')pg.st.devs.forEach(d=>{pos[d.id]={x:0,y:0,w:0,h:0,f,plc:true}});
-  else{const id=pg.m.dev.id;if(pg.ch0===0)pos[id]={x:0,y:0,w:0,h:0,f,plc:true};(chF[id]=chF[id]||[]).push([pg.ch0,pg.ch1,f])}});
- const tf=e=>{const p=pos[e.dev];if(!p)return undefined;const c=chF[e.dev],j=/^c(\d+)$/.exec(e.t);if(c&&j){const r=c.find(q=>+j[1]>=q[0]&&+j[1]<=q[1]);if(r)return r[2]}return p.f};
- return {pos,nF:nN+PL.pages.length,nN,W:FW,H:FH,sc,top,plc,tf};
-}
 // Fige la répartition actuelle (avant une modification manuelle) pour que rien ne bouge ailleurs
-function schFreeze(){const L=layoutSch();schDevs().forEach(d=>{const o=schObj(d.id),p=L.pos[d.id];if(o&&!(o.fol>0)&&p&&!p.plc)o.fol=p.f+1});if((O().folN|0)<L.nN)O().folN=L.nN}
+function schFreeze(){const L=layoutSch();schDevs().forEach(d=>{const o=schObj(d.id),p=L.pos[d.id];if(o&&!(o.fol>0)&&p&&!p.plc)o.fol=p.f-L.off+1});if((O().folN|0)<L.nN)O().folN=L.nN}
 function sterms(d,P){const T=sT(d);
  return T.map(t=>{const g=T.filter(q=>q.dir===t.dir),n=g.length,i=g.indexOf(t),sp=spOf(n);return {...t,x:P.x+(P.w-n*sp)/2+sp*(i+.5),y:t.dir<0?P.y:P.y+P.h}})}
 // Textes verticaux : toujours lisibles depuis la droite de la feuille (bas → haut), comme sur un folio normalisé
@@ -869,54 +854,269 @@ function symbol(d,P,T){
  return s;
 }
 function dims(){if(viewMode==='sch')return {w:FW,h:FH,sc:1};return {w:S.enc.w+2*PAD+30+OFF().l+OFF().r,h:S.enc.h+2*PAD+30,sc:SC}}
-function folFrame(){const W=FW,H=FH,nc=8,nr=6,cw=(W-40)/nc,rh=(H-40)/nr;
- let g=`<rect width="${W}" height="${H}" fill="#fdfdfb"/><rect x="10" y="10" width="${W-20}" height="${H-20}" fill="none" stroke="#222" stroke-width="1.6"/><rect x="20" y="20" width="${W-40}" height="${H-40}" fill="none" stroke="#222" stroke-width=".7"/>`;
- for(let i=0;i<nc;i++){const x=20+cw*i;if(i)g+=`<path d="M${x} 10V20M${x} ${H-20}V${H-10}" stroke="#222" stroke-width=".7"/>`;g+=stxt(x+cw/2,17.5,i+1,7,'#333')+stxt(x+cw/2,H-12.5,i+1,7,'#333')}
- for(let i=0;i<nr;i++){const y=20+rh*i,L='ABCDEF'[i];if(i)g+=`<path d="M10 ${y}H20M${W-20} ${y}H${W-10}" stroke="#222" stroke-width=".7"/>`;g+=stxt(15,y+rh/2+2.5,L,7,'#333')+stxt(W-15,y+rh/2+2.5,L,7,'#333')}
+// ---------- MISE EN PAGE DES FOLIOS (cadre 21 colonnes, cartouche, page de garde, liste des folios…) ----------
+const FB=10,FHDR=20,FCART=64,FCY1=FH-FB-FCART,NCOL=21,FCW=(FW-2*FB)/NCOL;
+const LGAP=74,CGAP=80,LVH=SHT+96,BUSDY=13,BY0=FHDR+22,PX0=FB+78,LROWS=34,CROWS=34,NROWS=34,BPER=56;
+const PALM_LOGO='data:image/jpeg;base64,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cx+J/FzOzrdSKTFbk5+ZA3Jc55c888Y7/SFFOOIqQpulF2T38/mDpxb5mj5c+NX7N3xG+O3iaCPWfFunaV4NgmBj0qwWRnC93bIAeTHQngZ4Hr7n8NfhZ4d+E/hmHRPDunpaWyDMknWSd8cu7dWJ/wDrDArsKKJV5zgqbfuroCpxUubqfLviH9kSe8+N+qeOrf8AsnVYbx1uIbXWzNIltPgbmMajEoGAVUuoHocCvV4vg/Lr7pJ421248TxKcjSo0Frpox0zApJkA9JWcewr0uilOvUqJKT2HGCi20QWtnDY28cFvCkEEYCpHGoVVA6AAdBU9FFYFhRRRQAUUUUAFFFFABRRRQAUUUUAZ+u6HaeJNLudOvlke0uEMcqxTPEzKeo3IQw/A1yPgH4EeBPhhfT3vhnw5a6XeTLse4UvJJt9AzsSB9MZ4rvqKpSkk4p6MlxT3EC4paKKkoKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigD//Z';
+const fcol=x=>Math.max(1,Math.min(NCOL,Math.floor((x-FB)/FCW)+1));
+function fDate(d){if(!d)return '';const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d);return m?m[3]+'/'+m[2]+'/'+m[1]:d}
+function projD(){const P=S.proj||{};return {soc:P.soc!=null?P.soc:'Papeteries Palm',socAdr:P.socAdr!=null?P.socAdr:'Av. Monseigneur Roméro\nB.P. 19\n37160 Descartes\nFrance',
+ logo:P.logo!=null?P.logo:PALM_LOGO,name:P.name||('Schéma électrique – '+((S.cabs&&S.cabs[S.cur]&&S.cabs[S.cur].name)||S.enc.type)),doc:P.doc||''}}
+function projRevs(){const P=S.proj||{},r=(P.revs||[]).map(v=>({i:v.rev,d:v.date,m:v.desc,by:v.by||''}));
+ return r.length?r:[{i:P.rev||'A',d:fDate(P.dCre)||new Date().toLocaleDateString('fr-FR'),m:'Création',by:P.author||''}]}
+function initials(n){n=String(n||'').trim();if(!n)return '';const p=n.split(/[\s.\-]+/).filter(Boolean);return p.length>1?p.map(s=>s[0].toUpperCase()).join('').slice(0,3):n.slice(0,3).toUpperCase()}
+function wrapT(t,n){const out=[];let cur='';String(t||'').split(' ').forEach(w=>{if((cur+' '+w).trim().length>n&&cur){out.push(cur);cur=w}else cur=(cur+' '+w).trim()});if(cur)out.push(cur);return out}
+const TX=(x,y,t,sz,c,a,wt)=>`<text x="${x}" y="${y}" font-size="${sz}" fill="${c||'#111'}" text-anchor="${a||'middle'}" font-family="Arial,Segoe UI"${wt?` font-weight="${wt}"`:''}>${t}</text>`;
+const TV=(x,y,t,sz,c,a,wt)=>`<text transform="translate(${x} ${y}) rotate(-90)" font-size="${sz}" fill="${c||'#111'}" text-anchor="${a||'start'}" font-family="Arial,Segoe UI"${wt?` font-weight="${wt}"`:''} paint-order="stroke" stroke="#fff" stroke-width="2.5">${t}</text>`;
+const LN=(d,w,c,da)=>`<path d="${d}" stroke="${c||'#111'}" stroke-width="${w||.7}" fill="none"${da?` stroke-dasharray="${da}"`:''}/>`;
+const RC=(x,y,w,h,sw,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f||'none'}" stroke="#111" stroke-width="${sw||.8}"/>`;
+const SIMG=(src,x,y,w,h)=>`<image href="${src}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
+const WP=(d,c,w)=>`<path d="${d}" class="wire" stroke="#222" stroke-width="${(w||1.9)+1.3}"/><path d="${d}" class="wire" stroke="${c}" stroke-width="${w||1.9}"/>`;
+const wref=w=>w.label||'W'+(S.wires.indexOf(w)+1);
+function folFrame(){const W=FW,H=FH,P=S.proj||{};let g=`<rect width="${W}" height="${H}" fill="#fff"/>`+RC(FB,FB,W-2*FB,H-2*FB,1.2)+LN(`M${FB} ${FHDR}H${W-FB}`);
+ for(let i=0;i<NCOL;i++){const x=FB+FCW*i;if(i)g+=LN(`M${x} ${FB}V${FHDR}`,.6);g+=TX(x+FCW/2,FHDR-2.6,i+1,6.5,'#222')}
+ return g+TX(FB+4,FCY1-14,'= '+esc(P.inst||''),6.5,'#222','start')+TX(FB+4,FCY1-5,'+ '+esc(P.loc||''),6.5,'#222','start')}
+// Cartouche en bas de chaque folio : logo | dessiné / vérifié / approuvé + dates | indices | n° de document | titre | folio
+function cartouche(L,f,title){const P=S.proj||{},D=projD(),x0=FB,y0=FCY1,h=FCART,W=FW-2*FB,xs=[x0,x0+175,x0+345,x0+565,x0+790,x0+W-82,x0+W];
+ let g=`<rect x="${x0}" y="${y0}" width="${W}" height="${h}" fill="#fff" stroke="#111" stroke-width="1"/>`+LN(xs.slice(1,-1).map(x=>`M${x} ${y0}V${y0+h}`).join(''),.8);
+ g+=D.logo?SIMG(D.logo,xs[0]+6,y0+4,xs[1]-xs[0]-12,h-8):TX((xs[0]+xs[1])/2,y0+h/2+4,esc(D.soc),12,'#111','middle','700');
+ const r=h/3;g+=LN(`M${xs[1]} ${y0+r}H${xs[2]}M${xs[1]} ${y0+2*r}H${xs[2]}`,.5);
+ [['DESSINÉ',P.author,'CRÉÉ LE',P.dCre],['VÉRIFIÉ',P.verif,'VÉRIFIÉ LE',P.dVer],['APPROUVÉ',P.appr,'','']].forEach(([l,n,l2,dt],i)=>{const yy=y0+r*i;
+  g+=TX(xs[1]+3,yy+6.5,l,4.8,'#444','start')+TX(xs[1]+10,yy+17.5,esc(n||''),7.5,'#111','start')+(l2?TX(xs[2]-3,yy+6.5,l2,4.8,'#444','end')+TX(xs[2]-3,yy+17.5,esc(fDate(dt)),7,'#111','end'):'')});
+ const rv=projRevs().slice(-3),rr=(h-9)/3,c=[xs[2],xs[2]+22,xs[2]+70,xs[3]-30,xs[3]];
+ g+=LN(`M${xs[2]} ${y0+rr}H${xs[3]}M${xs[2]} ${y0+2*rr}H${xs[3]}M${xs[2]} ${y0+3*rr}H${xs[3]}`+c.slice(1,-1).map(x=>`M${x} ${y0}V${y0+h}`).join(''),.5);
+ ['INDICE','DATE','MODIFICATION','DES.'].forEach((t,i)=>{g+=TX((c[i]+c[i+1])/2,y0+h-2.6,t,4.6,'#444')});
+ rv.forEach((v,k)=>{const yy=y0+rr*(3-rv.length+k)+rr-4.5;g+=TX((c[0]+c[1])/2,yy,esc(v.i||''),7)+TX((c[1]+c[2])/2,yy,esc(v.d||''),6.5)+TX(c[2]+3,yy,esc(cut(v.m||'',30)),6.5,'#111','start')+TX((c[3]+c[4])/2,yy,esc(initials(v.by)),6.5)});
+ g+=TX(xs[3]+12,y0+h/2+4,'Document n° :',9,'#111','start')+TX(xs[3]+82,y0+h/2+5,esc(D.doc),12,'#111','start','700');
+ const cx=(xs[4]+xs[5])/2;g+=TX(cx,y0+17,esc(cut(D.name,50)),11,'#111')+LN(`M${xs[4]} ${y0+24}H${xs[5]}`,.5);
+ wrapT(title,56).slice(0,2).forEach((t,i)=>{g+=TX(cx,y0+39+i*12,esc(t),8.5)});
+ const fx=(xs[5]+xs[6])/2;g+=TX(fx,y0+9,'FOLIO',5.5,'#444')+TX(fx,y0+33,f+1,18,'#111','middle','700')+LN(`M${xs[5]} ${y0+h-14}H${xs[6]}`,.5)
+  +TX(xs[5]+4,y0+h-4,f>0?'◄ '+f:'',7,'#111','start')+TX(xs[6]-4,y0+h-4,f<L.nF-1?(f+2)+' ►':'',7,'#111','end');
  return g}
-function drawSch(){
- const L=layoutSch(),W=FW,H=FH,ST={};if(schF>=L.nF)schF=Math.max(0,L.nF-1);folNav(L.nF);
- const on=schDevs().filter(d=>L.pos[d.id]&&!L.pos[d.id].plc),PG=L.plc[schF];on.forEach(d=>{ST[d.id]=sterms(d,L.pos[d.id])});
- svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W*zoom);svg.setAttribute('height',H*zoom);
- const s=L.sc[schF]||1,ox=FX0,oy=L.top;
- let g=`<style>.wire{fill:none;stroke-linejoin:round;stroke-linecap:round}</style>`+folFrame();
- if(!S.devs.length&&!(S.door||[]).length)g+=stxt(W/2,H/2,'Aucun équipement : ajoutez-en dans la vue 3D.',12,'#777');
- else if(!PG&&!on.some(d=>L.pos[d.id].f===schF))g+=stxt(W/2,H/2-8,'Folio vide',14,'#999')+stxt(W/2,H/2+10,'Sélectionnez un équipement et choisissez ce folio, ou utilisez « Répartir les équipements » (panneau de droite).',8.5,'#999');
- if(PG)g+=plcFolio(L,PG);
- g+=`<g id="schc"${s<1?` transform="translate(${ox} ${oy}) scale(${s.toFixed(4)}) translate(${-ox} ${-oy})"`:''}>`;
+// Page de garde (folio 1), sur la moitié droite comme un dossier plié A3 → A4
+function gardeSvg(L){const P=S.proj||{},D=projD(),x0=600,x1=FW-26,w=x1-x0,c=[0,.1,.58,.7,.8,.9,1].map(k=>x0+k*w),rh=13,yT=30,n=10,yH=yT+n*rh;
+ let g=`<rect width="${FW}" height="${FH}" fill="#fff"/>`+RC(x0-12,16,w+24,FH-32,1.4)+RC(x0,yT,w,(n+1)*rh,.8);
+ for(let i=1;i<=n;i++)g+=LN(`M${x0} ${yT+i*rh}H${x1}`,.5);g+=LN(c.slice(1,-1).map(x=>`M${x} ${yT}V${yH+rh}`).join(''),.5);
+ ['INDICE','MODIFICATION','DATE','DESSINÉ','VÉRIFIÉ','APPROUVÉ'].forEach((t,i)=>{g+=TX((c[i]+c[i+1])/2,yH+9.5,t,6,'#111','middle','700')});
+ const rv=projRevs().slice(-n);rv.forEach((v,k)=>{const yy=yT+(n-rv.length+k)*rh+9.5,last=k===rv.length-1;
+  g+=TX((c[0]+c[1])/2,yy,esc(v.i||''),6.5)+TX(c[1]+4,yy,esc(cut(v.m||'',58)),6.5,'#111','start')+TX((c[2]+c[3])/2,yy,esc(v.d||''),6.5)+TX((c[3]+c[4])/2,yy,esc(cut(v.by||'',14)),6)+TX((c[4]+c[5])/2,yy,esc(last?cut(P.verif||'',14):''),6)+TX((c[5]+c[6])/2,yy,esc(last?cut(P.appr||'',14):''),6)});
+ let y=yH+rh+14;const hb=116,xm=x0+w*.58;
+ g+=RC(x0,y,w,hb,1)+LN(`M${xm} ${y}V${y+hb}`,.8);
+ g+=D.logo?SIMG(D.logo,x0+12,y+5,xm-x0-24,50):TX((x0+xm)/2,y+38,esc(D.soc),18,'#111','middle','700');
+ [D.soc,...String(D.socAdr||'').split('\n')].filter(Boolean).slice(0,5).forEach((t,i)=>{g+=TX(x0+12,y+66+i*10.5,esc(t),7.5,'#111','start')});
+ [['DESSINÉ :',P.author],['VÉRIFIÉ :',P.verif],['DATE DE CRÉATION :',fDate(P.dCre)],['DATE DE VÉRIFICATION :',fDate(P.dVer)],['AFFAIRE N° :',P.aff]].forEach(([l,v],i)=>{const yy=y+i*hb/5;
+  if(i)g+=LN(`M${xm} ${yy}H${x1}`,.5);g+=TX(xm+6,yy+14,l,6.5,'#111','start','700')+TX(xm+104,yy+14,esc(v||''),7.5,'#111','start')});
+ y+=hb+12;const hc=104;g+=RC(x0,y,w,hc,1);
+ [P.client||'',...String(P.cliAdr||'').split('\n')].filter(Boolean).slice(0,7).forEach((t,i)=>{g+=TX(x0+18,y+20+i*12,esc(t),8,'#111','start',i?null:'700')});
+ if(P.cliLogo)g+=SIMG(P.cliLogo,x0+w*.42,y+8,w*.54,hc-16);
+ y+=hc+12;const ht=226;g+=RC(x0,y,w,ht,1);wrapT(D.name,38).slice(0,3).forEach((t,i)=>{g+=TX(x0+w/2,y+70+i*26,esc(t),20,'#111','middle','700')});
+ g+=TX(x0+w/2,y+ht-36,'Schéma électrique',10,'#111','middle','700')+TX(x0+w/2,y+ht-22,'Page de garde',10,'#111','middle','700');
+ y+=ht+12;const hd=36,xd=x1-84;g+=RC(x0,y,w,hd,1)+LN(`M${xd} ${y}V${y+hd}`,.8)+TX(x0+22,y+23,'DOCUMENT N° :',10,'#111','start')+TX(x0+122,y+24,esc(D.doc),15,'#111','start','700')+TX((xd+x1)/2,y+23,'1 / '+L.nF,11);
+ y+=hd+16;['CE DOCUMENT EST NOTRE PROPRIÉTÉ. IL EST REMIS À TITRE CONFIDENTIEL.','IL NE DOIT PAS ÊTRE REPRODUIT OU COMMUNIQUÉ À DES TIERS SANS NOTRE AUTORISATION ÉCRITE.'].forEach((t,i)=>{g+=TX(x0+w/2,y+i*11,t,6,'#111')});
+ return g+RC(x0+w/2-90,y+18,180,12,.6)+TX(x0+w/2,y+27,'Document réalisé avec Armoire Designer',6,'#111')}
+// Liste des folios : deux tableaux N° / désignation / indices de modification
+function listeSvg(L,k){const rev=(S.proj||{}).rev||'A',per=2*LROWS,ents=L.pages.map((p,i)=>[i+1,pageTitle(L,i)]).slice(k*per,(k+1)*per);let g='';
+ [0,1].forEach(side=>{const x0=side?FW/2+10:30,w=FW/2-42,c=[x0,x0+50,x0+w-9*13,x0+w],yT=32,hh=30,rh=(FCY1-12-yT-hh)/LROWS,yE=yT+hh+LROWS*rh;
+  g+=RC(x0,yT,w,hh+LROWS*rh,1)+LN(`M${x0} ${yT+hh}H${x0+w}M${c[1]} ${yT}V${yE}M${c[2]} ${yT}V${yE}M${c[2]} ${yT+16}H${c[3]}`,.8);
+  for(let i=1;i<9;i++)g+=LN(`M${c[2]+i*13} ${yT+16}V${yE}`,.4);for(let i=1;i<LROWS;i++)g+=LN(`M${x0} ${yT+hh+i*rh}H${x0+w}`,.4);
+  g+=TX((c[0]+c[1])/2,yT+13,'N°',8,'#111','middle','700')+TX((c[0]+c[1])/2,yT+25,'FOLIO',8,'#111','middle','700')+TX((c[1]+c[2])/2,yT+19,'DÉSIGNATION',9,'#111','middle','700')+TX((c[2]+c[3])/2,yT+12,'MODIFICATIONS',8,'#111','middle','700');
+  for(let i=0;i<9;i++)g+=TX(c[2]+i*13+6.5,yT+27,i+1,7,'#111','middle','700');
+  ents.slice(side*LROWS,(side+1)*LROWS).forEach(([n,t],i)=>{const yy=yT+hh+i*rh+rh*.68;g+=TX((c[0]+c[1])/2,yy,n,7.5)+TX(c[1]+6,yy,esc(cut(t,84)),7.5,'#111','start')+TX(c[2]+6.5,yy,esc(rev),7)})});
+ return g}
+function pageTitle(L,f){const p=L.pages[f];if(!p)return '';const nn=p.n>1?'  '+(p.k+1)+'/'+p.n:'';
+ if(p.t==='garde')return 'Page de garde';if(p.t==='liste')return 'Liste des folios'+(L.nList>1?'  '+(p.k+1)+'/'+L.nList:'');
+ if(p.t==='sch')return folT(p.n)||p.auto||'Schéma de puissance et de commande';if(p.t==='plc')return plcTitle(p.pg);
+ if(p.t==='impl')return 'Implantation '+(S.enc.type==='Armoire'?'armoire':'coffret')+' – vue de face cotée';if(p.t==='born')return 'Bornier : -'+p.name+nn;
+ if(p.t==='cab')return 'Repères des câbles'+nn;if(p.t==='nom')return 'Nomenclature matériel'+nn;return ''}
+// Tableau générique (repères de câbles, nomenclature)
+function tableSvg(hd,wf,rows,n,o){o=o||{};const x0=30,w=FW-60,y0=32,hh=24,rh=(FCY1-12-y0-hh)/n,xs=[x0];wf.forEach(f=>xs.push(xs[xs.length-1]+f*w));
+ let g=RC(x0,y0,w,hh+n*rh,1)+LN(`M${x0} ${y0+hh}H${x0+w}`,.9)+LN(xs.slice(1,-1).map(x=>`M${x} ${y0}V${y0+hh+n*rh}`).join(''),.6);
+ for(let i=1;i<n;i++)g+=LN(`M${x0} ${y0+hh+i*rh}H${x0+w}`,.4);
+ hd.forEach((h,i)=>{g+=TX((xs[i]+xs[i+1])/2,y0+16,h,8,'#111','middle','700')});
+ rows.forEach((r,j)=>{const yy=y0+hh+j*rh+rh*.68;r.forEach((v,i)=>{const cw=xs[i+1]-xs[i],al=(o.left||[]).includes(i),tx=esc(cut(String(v==null?'':v),Math.floor(cw/4.1)));
+  if(o.col===i&&WT[v])g+=`<rect x="${xs[i]+5}" y="${yy-6}" width="14" height="6" fill="${WT[v]}" stroke="#222" stroke-width=".6"/>`+TX(xs[i]+24,yy,tx,7.2,'#111','start');
+  else g+=TX(al?xs[i]+5:(xs[i]+xs[i+1])/2,yy,tx,7.2,'#111',al?'start':'middle')})});
+ return g}
+// renvoi « folio-colonne » d'une extrémité de câble
+function refOf(L,e){const p=L.pos[e.dev];if(!p)return '';const f=L.tf(e);if(p.plc)return String(f+1);const s=L.sc[f]||1;return (f+1)+'-'+fcol(FB+(p.x+p.w/2-FB)*s)}
+function cabSvg(L,p){let R=[];try{R=wireCalc()}catch(e){}const M=new Map(R.map(c=>[c.w.id,c]));
+ const rows=S.wires.slice(p.k*CROWS,(p.k+1)*CROWS).map(w=>{const c=M.get(w.id)||{};
+  return [wref(w),refOf(L,w.a)||refOf(L,w.b)||'–',endLabel(w.a),endLabel(w.b),w.type,c.sec?String(c.sec).replace('.',',')+' mm²':'',c.len?String(Math.round(c.len*100)/100).replace('.',',')+' m':'']});
+ return tableSvg(['REPÈRE','FOLIO','DE (repère : borne)','VERS (repère : borne)','TYPE / COULEUR','SECTION','LONGUEUR'],[.08,.07,.25,.25,.17,.09,.09],rows,CROWS,{col:4,left:[2,3]})}
+function nomRows(){const nat=(a,b)=>String(a.tag).localeCompare(String(b.tag),'fr',{numeric:true});
+ return S.devs.map(d=>{const it=ALL[d.ref];return {id:d.id,tag:d.tag||'',des:it.name+(it.desc?', '+it.desc:''),ref:it.ref,fab:it.brand||'',q:1}})
+  .concat((S.door||[]).map(i=>({id:i.id,tag:i.label||'',des:DT[i.type].n+' (face avant)',ref:DT[i.type].ref||'',fab:DT[i.type].brand||'',q:1}))).sort(nat)}
+function nomSvg(L,p){const rows=nomRows().slice(p.k*NROWS,(p.k+1)*NROWS).map(r=>{const q=L.pos[r.id],bp=L.pages.findIndex(x=>x.t==='born'&&x.st.devs.some(d=>d.id===r.id));
+  return [r.tag,q?q.f+1:bp>=0?bp+1:'–',r.des.toUpperCase(),r.ref,String(r.fab).toUpperCase(),r.q]});
+ return tableSvg(['REPÈRE','FOLIO','DÉSIGNATION','RÉFÉRENCE','FABRICANT','QTÉ'],[.08,.06,.5,.15,.15,.06],rows,NROWS,{left:[2]})}
+// Borniers : bornes consécutives d'un même rail = un bornier
+function bornStrips(){const out=[],by={};S.devs.forEach(d=>{if(ALL[d.ref].kind==='gl')return;const r=Math.floor(railKey(d)/1e5);(by[r]=by[r]||[]).push(d)});
+ Object.keys(by).sort((a,b)=>a-b).forEach(r=>{let cur=null;by[r].sort((a,b)=>a.x-b.x).forEach(d=>{if(ALL[d.ref].kind==='tb'){if(!cur)out.push(cur={devs:[]});cur.devs.push(d)}else cur=null})});
+ out.forEach(s=>{const a=s.devs[0].tag||'X',b=s.devs[s.devs.length-1].tag||'';s.name=s.devs.length>1?a+' … '+b:a});return out}
+function bornSvg(L,p){const ds=p.st.devs.slice(p.k*BPER,(p.k+1)*BPER),cw=Math.min(18,(FW-170)/Math.max(1,ds.length)),x0=110,yR=300,hb=74;
+ let g=`<rect x="${x0-50}" y="${yR-24}" width="${ds.length*cw+72}" height="${hb+48}" fill="none" stroke="#111" stroke-width=".6" stroke-dasharray="5 3"/>`
+  +`<path d="M${x0-40} ${yR+6}h22v${hb-12}h-22z" fill="#eee" stroke="#111" stroke-width=".8"/>`+TV(x0-26,yR+hb/2,'-'+esc(p.name),11,'#111','middle','700')
+  +LN(`M${x0-4} ${yR+hb+6}H${x0+ds.length*cw+4}`,2.2,'#888');
+ ds.forEach((d,i)=>{const x=x0+i*cw,cx=x+cw/2,T=terms(d),r=Math.min(4,cw/3.2);
+  g+=RC(x,yR,cw,hb,.8,'#fff')+`<circle cx="${cx}" cy="${yR+9}" r="${r}" fill="none" stroke="#111" stroke-width=".7"/><circle cx="${cx}" cy="${yR+hb-9}" r="${r}" fill="none" stroke="#111" stroke-width=".7"/>`+TV(cx+2.5,yR+hb/2,esc(d.tag||''),6.5,'#111','middle','700');
+  [['t',-1],['b',1]].forEach(([s,dr])=>{const cn=[].concat(...T.filter(t=>t.id[0]===s).map(t=>plcConn(d.id,t.id))),yy=dr<0?yR:yR+hb;
+   g+=LN(`M${cx} ${yy}V${yy+dr*14}`,.8);if(!cn.length)return;const lab=cn.map(c=>wref(c.w)+' '+endLabel(c.e)).join(' / ');
+   g+=dr<0?TV(cx+2.5,yy-17,esc(cut(lab,40)),6.2,'#111','start'):TV(cx+2.5,yy+17,esc(cut(lab,40)),6.2,'#111','end')});
+  if(d.note)g+=TV(cx+2.5,yR+hb+176,esc(cut(d.note,24)),6,'#555','end')});
+ return g+TX(x0-50,yR+hb+300,ds.length+' borne(s) · '+esc(ALL[p.st.devs[0].ref].name)+' – '+esc(ALL[p.st.devs[0].ref].desc||''),7.5,'#333','start')}
+// Implantation : vue de face de l'armoire (comme la vue 3D) avec cotes
+function implSvg(){const e=S.enc,W=e.w,H=e.h,sv={sel,selW,selD,selDoor,m:[...ms],vm:viewMode};let inner='';
+ sel=null;selW=null;selD=null;selDoor=null;ms.clear();viewMode='3d';
+ try{inner+=`<rect width="${W}" height="${H}" fill="#f1f2f3" stroke="#111" stroke-width="2.5"/><rect x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" fill="#fff" stroke="#555" stroke-width="1"/>`;
+  rails().forEach(y=>{inner+=`<rect x="${RAIL_X}" y="${y-17.5}" width="${W-M-4-RAIL_X}" height="35" fill="#e3e5e7" stroke="#80858a" stroke-width=".6"/>`});
+  inner+=drawDucts();S.devs.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(d=>{inner+=drawDev(d)});
+  S.devs.forEach(d=>{const it=ALL[d.ref];if(it.kind==='tb')return;inner+=`<text x="${d.x+it.w/2}" y="${d.y-4}" font-size="11" text-anchor="middle" font-family="Arial" fill="#111" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3">-${esc(d.tag||'')}</text>`})}
+ finally{sel=sv.sel;selW=sv.selW;selD=sv.selD;selDoor=sv.selDoor;sv.m.forEach(x=>ms.add(x));viewMode=sv.vm}
+ const ax=120,ay=60,aw=FW-ax-230,ah=FCY1-ay-36,s=Math.min(aw/W,ah/H),ox=ax+(aw-W*s)/2,oy=ay,X=x=>ox+x*s,Y=y=>oy+y*s;
+ let g=`<defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f4f5"/><stop offset="1" stop-color="#868d94"/></linearGradient><linearGradient id="gloss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient></defs>`;
+ g+=`<g transform="translate(${ox} ${oy}) scale(${s.toFixed(4)})">${inner}</g>`;
+ const ar=(x,y,dx,dy)=>`M${x} ${y}l${dx*7+dy*3} ${dy*7+dx*3}M${x} ${y}l${dx*7-dy*3} ${dy*7-dx*3}`;
+ const yd=Y(0)-18,xd=X(0)-26;
+ g+=LN(`M${X(0)} ${yd}H${X(W)}M${X(0)} ${yd-6}V${Y(0)-2}M${X(W)} ${yd-6}V${Y(0)-2}`+ar(X(0),yd,1,0)+ar(X(W),yd,-1,0),.7)+TX((X(0)+X(W))/2,yd-4,W+' mm',9,'#111','middle','700');
+ g+=LN(`M${xd} ${Y(0)}V${Y(H)}M${xd-6} ${Y(0)}H${X(0)-2}M${xd-6} ${Y(H)}H${X(0)-2}`+ar(xd,Y(0),0,1)+ar(xd,Y(H),0,-1),.7)+TV(xd-4,(Y(0)+Y(H))/2,H+' mm',9,'#111','middle','700');
+ rails().forEach((r,i)=>{g+=LN(`M${X(W)+4} ${Y(r)}H${X(W)+46}`,.5,'#555','3 2')+TX(X(W)+50,Y(r)+3,'Rail '+(i+1)+' : '+Math.round(r)+' mm du haut',7,'#111','start')});
+ return g+TX(X(W)+50,Y(H)-14,S.enc.type+' '+W+' × '+H+' × '+e.d+' mm',7.5,'#111','start','700')+TX(X(W)+50,Y(H)-3,'Profondeur : '+e.d+' mm · '+S.devs.length+' équipement(s)',7,'#111','start')}
+
+// ---------- FOLIOS DE PUISSANCE / COMMANDE : réseaux en haut, départs en colonnes ----------
+const isRep=d=>{const it=ALL[d.ref];return !!it&&it.kind==='custom'&&(/^REP-/.test(it.ref)||it.tagp==='RD')};
+function railKey(d){if(d.door)return 1e9+d.x;const it=ALL[d.ref],rl=rails(),cy=d.y+(it?it.h:0)/2;let bi=0;rl.forEach((r,i)=>{if(Math.abs(r-cy)<Math.abs(rl[bi]-cy))bi=i});return bi*1e5+d.x}
+// Potentiels distribués (≥ 3 appareils sur un même potentiel L1/L2/L3/N/PE/24V/0V) : dessinés comme des barres en haut des folios
+function busPlan(ex){const par={},F=k=>{if(!(k in par))par[k]=k;while(par[k]!==k){par[k]=par[par[k]];k=par[k]}return k},U=(a,b)=>{a=F(a);b=F(b);if(a!==b)par[a]=b},K=e=>e.dev+':'+e.t;
+ S.wires.forEach(w=>U(K(w.a),K(w.b)));
+ S.devs.forEach(d=>{const it=ALL[d.ref],T=terms(d);
+  if(isRep(d)||it.kind==='psu'){const by={};T.forEach(t=>{const l=String(t.label);if(by[l])U(by[l],d.id+':'+t.id);else by[l]=d.id+':'+t.id})}
+  else if(it.kind==='tb')T.forEach(t=>{const j=/^t(\d+)$/.exec(t.id);if(j&&T.some(q=>q.id==='b'+j[1]))U(d.id+':'+t.id,d.id+':b'+j[1])})});
+ const G=new Map();S.wires.forEach(w=>{const r=F(K(w.a));let g=G.get(r);if(!g)G.set(r,g={r,ty:{},ends:new Set()});g.ty[w.type]=(g.ty[w.type]||0)+1;g.ends.add(K(w.a));g.ends.add(K(w.b))});
+ const dv=id=>S.devs.find(v=>v.id===id),buses=[],ORD=['L1','L2','L3','N','PE','+24V','0V'];
+ G.forEach(g=>{const ty=Object.keys(g.ty).sort((a,b)=>g.ty[b]-g.ty[a])[0],m=/^(L1|L2|L3|N|PE|24V|0V) /.exec(ty+' ');if(!m)return;
+  const ids=new Set([...g.ends].map(k=>+k.split(':')[0])),nr=[...ids].filter(id=>{const d=dv(id);return !d||!isRep(d)}).length;if(nr<3&&!(nr>=2&&[...ids].some(id=>{const d=dv(id);return d&&isRep(d)})))return;
+  const cand=[...g.ends].map(k=>{const p=k.split(':');return {id:+p[0],t:p[1],d:dv(+p[0])}}).filter(e=>e.d&&!isRep(e.d)&&!ex.has(e.id)&&/^b\d+$/.test(e.t));
+  const src=cand.find(e=>ALL[e.d.ref].kind==='psu')||cand.find(e=>!['lc1d','tb'].includes(ALL[e.d.ref].kind)&&terms(e.d).some(t=>t.id[0]==='t'&&!g.ends.has(e.id+':'+t.id)))||null;
+  buses.push({r:g.r,ty,lab:m[1]==='24V'?'+24V':m[1],c:WT[ty]||'#888',src,ends:g.ends})});
+ buses.sort((a,b)=>(a.src?railKey(a.src.d):1e12)-(b.src?railKey(b.src.d):1e12)||ORD.indexOf(a.lab)-ORD.indexOf(b.lab));
+ const BE=new Map(),nk={};buses.forEach((b,i)=>{b.i=i;const s=b.src?b.src.id:'-';b.k=nk[s]=(nk[s]==null?0:nk[s]+1);b.ends.forEach(k=>BE.set(k,b))});
+ return {buses,K,of:e=>BE.get(K(e))}}
+// Colonnes de départ : appareils reliés par des câbles (hors réseaux), empilés par niveau depuis le réseau
+const tagSp=d=>{const t=String(d.tag||''),i=t.indexOf(' ');return d.door&&i>0?[t.slice(0,i),t.slice(i+1)]:[t,'']};
+const labW=d=>{if(ALL[d.ref].kind==='tb')return -1;const [a,b]=tagSp(d);return Math.max(('-'+a).length*6.3,b.length*4.6,62)};
+const gapB=(a,b)=>labW(b)<0&&labW(a)<0?8:Math.max(LGAP,labW(b)+12);
+function mkCol(lv){const devs=[].concat(...lv),o=devs.find(d=>{const x=schObj(d.id);return x&&x.note}),gl=devs.find(d=>ALL[d.ref].kind==='gl'&&(schObj(d.id)||{}).dest);
+ const name=o?schObj(o.id).note:gl?schObj(gl.id).dest:devs[0].door?(devs[0].tag||''):(devs[0].tag||'')+' '+ALL[devs[0].ref].name;
+ const lw=lv.map(l=>l.reduce((s,d,i)=>s+symW(d)+(i?gapB(l[i-1],d):0),0)),pad=Math.max(CGAP,...lv.map(l=>labW(l[0])+16));
+ return {lv,devs,name,lw,pad,w:Math.max(...lw),h:lv.length*LVH-(LVH-SHT)}}
+function colBus(c,BP){c.fed=new Set();c.srcs=new Set();c.devs.forEach(d=>sT(d).forEach(t=>{const b=BP.of({dev:d.id,t:t.id});if(!b)return;if(b.src&&b.src.id===d.id&&/^b/.test(t.id))c.srcs.add(b);else c.fed.add(b)}));return c}
+function powerCols(ex,BP){const D=schDevs().filter(d=>!ex.has(d.id)&&!isRep(d)),idx=new Map(D.map((d,i)=>[d.id,i])),adj=D.map(()=>[]),inc=D.map(()=>0),key=D.map(railKey);
+ const dir=(d,t)=>{const q=sT(d).find(x=>x.id===t);return q?q.dir:0};
+ S.wires.forEach(w=>{const a=idx.get(w.a.dev),b=idx.get(w.b.dev);if(a==null||b==null||a===b||BP.of(w.a))return;adj[a].push(b);adj[b].push(a);
+  const da=dir(D[a],w.a.t),db=dir(D[b],w.b.t);if(da>0&&db<0)inc[b]++;else if(db>0&&da<0)inc[a]++});
+ const top=i=>sT(D[i]).some(t=>t.dir<0&&BP.of({dev:D[i].id,t:t.id})),seen=new Set(),cols=[];
+ D.map((d,i)=>i).sort((a,b)=>key[a]-key[b]).forEach(i0=>{if(seen.has(i0))return;const comp=[],st=[i0];seen.add(i0);
+  while(st.length){const u=st.pop();comp.push(u);adj[u].forEach(v=>{if(!seen.has(v)){seen.add(v);st.push(v)}})}
+  if(comp.every(i=>ALL[D[i].ref].kind==='tb'))return; // bornes seules : voir les folios « Bornier »
+  comp.sort((a,b)=>key[a]-key[b]);let roots=comp.filter(top);if(!roots.length)roots=comp.filter(i=>!inc[i]);if(!roots.length)roots=[comp[0]];
+  const dep=new Map(roots.map(r=>[r,0]));let q=roots;while(q.length){const n=[];q.forEach(u=>adj[u].forEach(v=>{if(!dep.has(v)){dep.set(v,dep.get(u)+1);n.push(v)}}));q=n}
+  const lv=[];comp.forEach(i=>{const k=dep.get(i)||0;(lv[k]=lv[k]||[]).push(D[i])});cols.push(colBus(mkCol(lv.filter(Boolean)),BP))});
+ // ordre : sources d'abord, puis ce qu'elles alimentent (rang), puis réseau, puis position dans l'armoire
+ const own=new Map();cols.forEach(c=>c.srcs.forEach(b=>own.set(b,c)));cols.forEach(c=>c.rk=0);
+ for(let it=0;it<12;it++)cols.forEach(c=>{let r=0;c.fed.forEach(b=>{const o=own.get(b);if(o&&o!==c)r=Math.max(r,o.rk+1)});c.rk=r});
+ cols.forEach(c=>{c.k0=Math.min(...c.devs.map(railKey));c.b0=Math.min(1e9,...[...c.fed].map(b=>b.i))});
+ return cols.sort((a,b)=>a.rk-b.rk||a.b0-b.b0||a.k0-b.k0)}
+const colX=c=>c.w+(c.srcs.size?c.srcs.size*9+22:0);
+function folNeed(bs,h){const yD=BY0+bs*BUSDY+44;return Math.min(1,(FCY1-6-FHDR)/(yD-FHDR+h+104))}
+function packCols(cols){const out=[];let cur=null;const fresh=()=>({cols:[],bs:new Set(),h:0,w:0});
+ cols.forEach(c=>{if(!cur)cur=fresh();const bs=new Set([...cur.bs,...c.fed,...c.srcs]),h=Math.max(cur.h,c.h),s=folNeed(bs.size,h),w=cur.w+c.pad+colX(c);
+  if(cur.cols.length&&FB+14+w>FB+(FW-FB-24-FB)/s){out.push(cur);cur=fresh();return add(cur,c)}add(cur,c,bs,h,w)});
+ function add(F,c,bs,h,w){F.cols.push(c);F.bs=bs||new Set([...c.fed,...c.srcs]);F.h=h||c.h;F.w=w||c.pad+colX(c)}
+ if(cur&&cur.cols.length)out.push(cur);return out}
+function placeFolio(F,f,pos,sc){const bs=[...F.bs].sort((a,b)=>a.i-b.i),h=Math.max(0,...F.cols.map(c=>c.h)),yD=BY0+bs.length*BUSDY+44,s=folNeed(bs.length,h);let x=FB+14;
+ F.cols.forEach(c=>{x+=c.pad;c.x=x;c.f=f;c.lv.forEach((l,li)=>{let xx=x+(c.w-c.lw[li])/2;l.forEach((d,i)=>{if(i)xx+=gapB(l[i-1],d);const w=symW(d),o=schObj(d.id);pos[d.id]=o&&o.sp?{x:o.sp.x,y:o.sp.y,w,h:SHT,f,cr:x+c.w}:{x:xx,y:yD+li*LVH,w,h:SHT,f,cr:x+c.w};xx+=w})});x+=colX(c)});
+ sc[f]=s;return {cols:F.cols,buses:bs,s,yD}}
+function layoutSch(){
+ const PL=plcPlan(),BP=busPlan(PL.ids),cols=powerCols(PL.ids,BP),man=[],auto=[];
+ cols.forEach(c=>{const fd=c.devs.map(d=>(schObj(d.id)||{}).fol).find(v=>v>0);if(!fd){auto.push(c);return}
+  const lv=c.lv.map(l=>l.filter(d=>{const v=(schObj(d.id)||{}).fol;if(v>0&&v!==fd){(man[v-1]=man[v-1]||[]).push(colBus(mkCol([[d]]),BP));return false}return true})).filter(l=>l.length);
+  (man[fd-1]=man[fd-1]||[]).push(lv.length===c.lv.length&&lv.every((l,i)=>l.length===c.lv[i].length)?c:colBus(mkCol(lv),BP))});
+ const FL=[];for(let i=0;i<man.length;i++){const m=man[i]||[];FL.push({cols:m,bs:new Set([].concat(...m.map(c=>[...c.fed,...c.srcs])))})}
+ packCols(auto).forEach(x=>FL.push(x));
+ const nN=Math.max(PL.pages.length?0:1,FL.length,O().folN|0);while(FL.length<nN)FL.push({cols:[],bs:new Set()});
+ const strips=bornStrips(),nW=Math.ceil(S.wires.length/CROWS),nM=Math.ceil((S.devs.length+(S.door||[]).length)/NROWS),tail=[];
+ if(S.devs.length)tail.push({t:'impl'});
+ strips.forEach(st=>{const n=Math.ceil(st.devs.length/BPER);for(let k=0;k<n;k++)tail.push({t:'born',st,name:st.name,k,n})});
+ for(let k=0;k<nW;k++)tail.push({t:'cab',k,n:nW});for(let k=0;k<nM;k++)tail.push({t:'nom',k,n:nM});
+ const base=1+nN+PL.pages.length+tail.length;let nList=1;while(Math.ceil((base+nList)/(2*LROWS))>nList)nList++;
+ const off=1+nList,pages=[{t:'garde'}],pos={},sc=[],plc=[],chF={};for(let k=0;k<nList;k++)pages.push({t:'liste',k});
+ FL.forEach((x,i)=>{const r=placeFolio(x,off+i,pos,sc),nm=[...new Set(r.cols.map(c=>c.name).filter(Boolean))];pages.push({t:'sch',n:i,...r,auto:nm.length?cut(nm.join(' · '),110):''})});
+ PL.pages.forEach((pg,i)=>{const f=off+nN+i;plc[f]=pg;sc[f]=1;pages.push({t:'plc',pg});
+  if(pg.type==='cfg')pg.st.devs.forEach(d=>{pos[d.id]={x:0,y:0,w:0,h:0,f,plc:true}});
+  else{const id=pg.m.dev.id;if(pg.ch0===0)pos[id]={x:0,y:0,w:0,h:0,f,plc:true};(chF[id]=chF[id]||[]).push([pg.ch0,pg.ch1,f])}});
+ tail.forEach(p=>pages.push(p));
+ const tf=e=>{const p=pos[e.dev];if(!p)return undefined;const c=chF[e.dev],j=/^c(\d+)$/.exec(e.t);if(c&&j){const r=c.find(q=>+j[1]>=q[0]&&+j[1]<=q[1]);if(r)return r[2]}return p.f};
+ // folios où chaque réseau est utilisé (pour les renvois en bout de barre)
+ const use=new Map();BP.buses.forEach(b=>{const s=new Set();b.ends.forEach(k=>{const p=pos[+k.split(':')[0]];if(p&&!p.plc)s.add(p.f)});use.set(b,[...s].sort((a,c)=>a-c))});
+ return {pos,nF:pages.length,nN,off,nList,pages,W:FW,H:FH,sc,plc,tf,bp:BP,use};
+}
+function powerSvg(L,pg){const f=schF,s=pg.s||1,ox=FB,oy=FHDR,BP=L.bp,ST={},on=schDevs().filter(d=>{const p=L.pos[d.id];return p&&!p.plc&&p.f===f});let g='';
+ if(!S.devs.length&&!(S.door||[]).length)return stxt(FW/2,FH/2,'Aucun équipement : ajoutez-en dans la vue 3D.',12,'#777');
+ if(!on.length)g+=stxt(FW/2,FH/2-8,'Folio vide',14,'#999')+stxt(FW/2,FH/2+10,'Sélectionnez un équipement et choisissez ce folio, ou utilisez « Répartir les équipements » (panneau de droite).',8.5,'#999');
+ schDevs().forEach(d=>{const p=L.pos[d.id];if(p&&!p.plc)ST[d.id]=sterms(d,p)});
  const SE=e=>{const T=ST[e.dev];return T&&T.find(t=>t.id===e.t)};
- on.filter(d=>L.pos[d.id].f===schF).forEach(d=>{g+=symbol(d,L.pos[d.id],ST[d.id])});
- S.wires.forEach((w,k)=>{const pa=L.pos[w.a.dev],pb=L.pos[w.b.dev];if(!pa||!pb||(pa.plc&&pb.plc))return;const fa=L.tf(w.a),fb=L.tf(w.b);if(fa!==schF&&fb!==schF)return;const c=WT[w.type]||'#888',a=SE(w.a),b=SE(w.b);
-  if(fa!==fb||pa.plc||pb.plc){const here=!pa.plc&&fa===schF;if(!here&&(pb.plc||fb!==schF))return;const m=here?a:b;if(!m)return;const o=here?w.b:w.a,fo=(here?fb:fa)+1,up=m.dir<0,ty=m.y+(up?-30:58),tx=m.x+2.5,tyy=ty+(up?-3:3);
-   g+=`<path d="M${m.x} ${m.y}V${ty}" class="wire" stroke="#222" stroke-width="3.4"/><path d="M${m.x} ${m.y}V${ty}" class="wire" stroke="${c}" stroke-width="2"/>`
-    +`<text transform="translate(${tx} ${tyy}) rotate(-90)" text-anchor="${up?'start':'end'}" font-size="6.5" fill="#111" font-family="Segoe UI,Arial" paint-order="stroke" stroke="#fdfdfb" stroke-width="3">→ F${fo} · ${esc(endLabel(o))}${w.label?' ('+esc(w.label)+')':''}</text>`;return}
+ g+=`<g id="schc"${s<1?` transform="translate(${ox} ${oy}) scale(${s.toFixed(4)}) translate(${-ox} ${-oy})"`:''}>`;
+ const xL=FB+40,xR=ox+(FW-FB-46-ox)/s;
+ // réseaux : barres horizontales en haut, piquages vers les appareils, renvois vers les folios précédent / suivant
+ pg.buses.forEach((b,i)=>{const y=BY0+i*BUSDY,drops=[],stubs=[],feeds=[],sTag=b.src?(b.src.d.tag||''):'';
+  b.ends.forEach(k=>{const p=k.split(':'),id=+p[0],P=L.pos[id];if(!P||P.plc||P.f!==f)return;const T=SE({dev:id,t:p[1]});if(!T)return;
+   if(b.src&&b.src.id===id&&/^b/.test(p[1]))feeds.push({T,rx:(P.cr||P.x+P.w)+16+b.k*9});else if(T.dir<0)drops.push(T);else stubs.push(T)});
+  const u=L.use.get(b)||[],prev=u.filter(x=>x<f),next=u.filter(x=>x>f),xs=drops.map(t=>t.x).concat(feeds.map(q=>q.rx));if(!xs.length)return;
+  const x1=prev.length?xL:Math.min(...xs),x2=next.length?xR:Math.max(...xs);
+  if(x2>x1)g+=WP(`M${x1} ${y}H${x2}`,b.c,1.7);
+  g+=stxt(prev.length?x1+4:x1+6,y-3,esc(b.lab+(sTag?' ('+sTag+')':'')),6.5,'#111','start');
+  if(prev.length)g+=`<path d="M${x1-9} ${y-3.5}L${x1-2} ${y}L${x1-9} ${y+3.5}Z" fill="#fff" stroke="#111" stroke-width=".8"/>`+stxt(x1-12,y+2.5,(prev[prev.length-1]+1)+'-'+NCOL,6.5,'#111','end');
+  if(next.length)g+=`<path d="M${x2} ${y-3.5}L${x2+7} ${y}L${x2} ${y+3.5}Z" fill="#fff" stroke="#111" stroke-width=".8"/>`+stxt(x2+10,y+2.5,(next[0]+1)+'-1',6.5,'#111','start');
+  drops.forEach(t=>{g+=WP(`M${t.x} ${y}V${t.y}`,b.c,1.7)+((t.x>x1+.5&&t.x<x2-.5)?`<circle cx="${t.x}" cy="${y}" r="2.3" fill="#111"/>`:'')+TV(t.x-3,t.y-26,esc(b.lab),6,'#333','start')});
+  feeds.forEach(q=>{const t=q.T,yy=t.y+12+b.k*5;g+=WP(`M${t.x} ${t.y}V${yy}H${q.rx}V${y}`,b.c,1.7)});
+  stubs.forEach(t=>{g+=WP(`M${t.x} ${t.y}V${t.y+28}`,b.c,1.7)+`<path d="M${t.x-3} ${t.y+28}h6l-3 5z" fill="#111"/>`+TV(t.x+3,t.y+37,esc(b.lab+(sTag?' ('+sTag+')':'')),6.5,'#111','end')})});
+ // câbles entre appareils (hors réseaux) et renvois vers les autres folios
+ S.wires.forEach((w,k)=>{if(BP.of(w.a))return;const pa=L.pos[w.a.dev],pb=L.pos[w.b.dev];if(!pa||!pb||(pa.plc&&pb.plc))return;const fa=L.tf(w.a),fb=L.tf(w.b);if(fa!==f&&fb!==f)return;
+  const c=WT[w.type]||'#888',a=SE(w.a),b=SE(w.b),lab=esc(wref(w));
+  if(fa!==fb||pa.plc||pb.plc){const here=!pa.plc&&fa===f;if(!here&&(pb.plc||fb!==f))return;const m=here?a:b;if(!m)return;const o=here?w.b:w.a,up=m.dir<0,ty=m.y+(up?-34:34);
+   g+=WP(`M${m.x} ${m.y}V${ty}`,c)+(up?`<path d="M${m.x-3} ${ty}h6l-3 -5z" fill="#111"/>`:`<path d="M${m.x-3} ${ty}h6l-3 5z" fill="#111"/>`)+TV(m.x-3,(m.y+ty)/2,lab,5.5,'#333','middle')
+    +TV(m.x+3,ty+(up?-8:8),esc(endLabel(o))+' ▷ '+refOf(L,o),6.5,'#111',up?'start':'end');return}
   if(!a||!b)return;const P=wpath(a,b,k);
   if(w.id===selW)g+=`<path d="${P.d}" class="wire" stroke="#ffcc00" stroke-width="7" opacity=".7"/>`;
-  g+=`<path d="${P.d}" class="wire" stroke="#222" stroke-width="3.4"/><path d="${P.d}" class="wire" stroke="${c}" stroke-width="2"/>`;
-  if(w.type.startsWith('PE'))g+=`<path d="${P.d}" class="wire" stroke="#ffd43b" stroke-width="2" stroke-dasharray="5 5"/>`;
-  if(w.label)g+=stxt(P.m[0],P.m[1]-4,w.label,8,'#111');
- });
- on.filter(d=>L.pos[d.id].f===schF).forEach(d=>{const P=L.pos[d.id],it=ALL[d.ref];
-  ST[d.id].forEach(t=>{g+=`<circle cx="${t.x}" cy="${t.y}" r="2.6" fill="#fff" stroke="#111" stroke-width="1"/>`+(ST[d.id].filter(q=>q.dir===t.dir).length>6?stxtV(t):stxt(t.x+5,t.dir<0?t.y-4:t.y+11,t.label,6.5,'#444','start'))});
-  g+=stxt(P.x+P.w/2,P.y+P.h+30,d.tag||'',11,'#b45309','middle','700')+stxt(P.x+P.w/2,P.y+P.h+41,it.kind==='gl'?'Passe-cloison M'+it.gl:it.ref,7.5,'#222')+stxt(P.x+P.w/2,P.y+P.h+50,esc(cut((it.kind==='gl'&&(schObj(d.id)||{}).dest)||it.desc||'',Math.floor((P.w+sgap(d)-10)/3.3))),6.5,'#666');
- });
- // zones cliquables (sélection / déplacement) au-dessus du dessin, invisibles à l'impression
- on.filter(d=>L.pos[d.id].f===schF).forEach(d=>{const P=L.pos[d.id],me=!schOut&&d.id===schSel;
-  g+=`<rect class="sdev" data-id="${d.id}" x="${P.x-4}" y="${P.y-4}" width="${P.w+8}" height="${P.h+58}" rx="4" fill="#4d9fff" fill-opacity="${me?.08:0}" stroke="${me?'#4d9fff':'none'}" stroke-width="1.6" stroke-dasharray="6 3" style="cursor:move"/>`});
+  g+=WP(P.d,c,2);if(w.type.startsWith('PE'))g+=`<path d="${P.d}" class="wire" stroke="#ffd43b" stroke-width="2" stroke-dasharray="5 5"/>`;
+  let sg=null;for(let i=1;i<P.pts.length;i++){const p0=P.pts[i-1],p1=P.pts[i];if(Math.abs(p0[0]-p1[0])<.5&&(!sg||Math.abs(p1[1]-p0[1])>Math.abs(sg[1][1]-sg[0][1])))sg=[p0,p1]}
+  if(sg&&Math.abs(sg[1][1]-sg[0][1])>26)g+=TV(sg[0][0]-3,(sg[0][1]+sg[1][1])/2,lab,5.5,'#333','middle');else g+=stxt(P.m[0],P.m[1]-4,lab,6,'#333')});
+ // symboles, bornes et repères (à gauche, comme sur les folios de référence)
+ on.forEach(d=>{g+=symbol(d,L.pos[d.id],ST[d.id])});
+ on.forEach(d=>{const P=L.pos[d.id],it=ALL[d.ref],o=schObj(d.id)||d;
+  ST[d.id].forEach(t=>{g+=`<circle cx="${t.x}" cy="${t.y}" r="2.4" fill="#fff" stroke="#111" stroke-width="1"/>`+(ST[d.id].filter(q=>q.dir===t.dir).length>6?stxtV(t):stxt(t.x+5,t.dir<0?t.y-4:t.y+11,t.label,6.5,'#444','start'))});
+  const lx=P.x-6,my=P.y+P.h/2,ds=it.kind==='gl'?(o.dest||''):d.door?'Face avant':(o.note||it.desc||'');
+  if(it.kind==='tb'){g+=TV(P.x+9,my,'-'+esc(d.tag||''),8,'#111','middle','700')+TV(P.x+P.w-5,my,esc(cut(o.note||'',22)),6,'#666','middle');return}
+  const [t1,t2]=tagSp(d);g+=stxt(lx,my-(t2?14:6),'-'+esc(t1),10,'#111','end','700')+(t2?stxt(lx,my-4,esc(t2),8,'#111','end','600'):'')+stxt(lx,my+5,esc(it.kind==='gl'?'M'+it.gl+' · '+(o.cab||it.cab):d.door?DT[d.ref.slice(3)]?cut(DT[d.ref.slice(3)].n,18):'':it.ref),6.5,'#222','end')+stxt(lx,my+14,esc(cut(ds,18)),6,'#666','end')});
+ // libellé de chaque départ, en bas de la colonne
+ const yLab=oy+(FCY1-10-oy)/s;pg.cols.forEach(c=>{if(c.name)g+=TV(c.x-24,yLab,esc(cut(c.name,34)),9.5,'#111','start','600')});
+ // zones cliquables (sélection / déplacement) et bornes en mode câblage, invisibles à l'impression
+ on.forEach(d=>{const P=L.pos[d.id],me=!schOut&&d.id===schSel;
+  g+=`<rect class="sdev" data-id="${d.id}" x="${P.x-4}" y="${P.y-4}" width="${P.w+8}" height="${P.h+8}" rx="4" fill="#4d9fff" fill-opacity="${me?.08:0}" stroke="${me?'#4d9fff':'none'}" stroke-width="1.6" stroke-dasharray="6 3" style="cursor:move"/>`});
  if(viewMode==='sch'&&!schOut){
-  S.wires.forEach((w,k)=>{const a=SE(w.a),b=SE(w.b);if(!a||!b||L.pos[w.a.dev].f!==schF||L.pos[w.b.dev].f!==schF)return;g+=`<path class="swh" data-wid="${w.id}" d="${wpath(a,b,k).d}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="9" style="cursor:pointer"/>`});
-  if(wireMode)on.filter(d=>L.pos[d.id].f===schF).forEach(d=>ST[d.id].forEach(t=>{const pd=pend&&pend.dev===d.id&&pend.t===t.id;
+  S.wires.forEach((w,k)=>{if(BP.of(w.a))return;const a=SE(w.a),b=SE(w.b);if(!a||!b||L.pos[w.a.dev].f!==f||L.pos[w.b.dev].f!==f)return;g+=`<path class="swh" data-wid="${w.id}" d="${wpath(a,b,k).d}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="9" style="cursor:pointer"/>`});
+  if(wireMode)on.forEach(d=>ST[d.id].forEach(t=>{const pd=pend&&pend.dev===d.id&&pend.t===t.id;
    g+=`<circle class="sterm" data-d="${d.id}" data-t="${t.id}" cx="${t.x}" cy="${t.y}" r="${pd?5.5:4.2}" fill="${pd?'#ff9f0a':'#4d9fff'}" fill-opacity="${pd?1:.35}" stroke="${pd?'#b45309':'#1f6feb'}" stroke-width="1.2" style="cursor:crosshair"><title>${esc((d.tag||'')+' : '+t.label)}</title></circle>`}))}
- g+='</g>';
- [...new Set(S.wires.map(w=>w.type))].forEach((t,i)=>{const lx=34+(i%4)*175,ly=H-92+Math.floor(i/4)*15;g+=`<rect x="${lx}" y="${ly}" width="22" height="5" fill="${WT[t]}" stroke="#222" stroke-width=".7"/>`+stxt(lx+28,ly+6,t,8,'#333','start')});
- // cartouche
- const tw=340,th=92,tx=W-20-tw,ty=H-20-th,P=S.proj||{},ft=folT(schF)||(PG?plcTitle(PG):'Schéma de puissance et de câblage');
- g+=`<rect x="${tx}" y="${ty}" width="${tw}" height="${th}" fill="#fff" stroke="#111" stroke-width="1"/><path d="M${tx} ${ty+22}H${tx+tw}M${tx} ${ty+42}H${tx+tw}M${tx+230} ${ty+42}V${ty+th}" stroke="#111" stroke-width=".7"/>`
-  +stxt(tx+tw/2,ty+15,esc(P.name||('Schéma électrique – '+((S.cabs&&S.cabs[S.cur]&&S.cabs[S.cur].name)||S.enc.type))),10,'#111','middle','600')
-  +stxt(tx+tw/2,ty+35,esc(ft),9.5,'#1f4e8c','middle','600')
-  +stxt(tx+8,ty+57,`${S.enc.type} ${S.enc.w}×${S.enc.h}×${S.enc.d} mm`,8,'#333','start')
-  +stxt(tx+8,ty+71,`Client : ${esc(P.client||'—')}`,7.5,'#333','start')+stxt(tx+8,ty+84,`Équip. : ${S.devs.length} · Câbles : ${S.wires.length} · A4 paysage`,7.5,'#333','start')
-  +stxt(tx+238,ty+57,new Date().toLocaleDateString('fr-FR'),8,'#333','start')+stxt(tx+238,ty+71,'Auteur : '+esc(P.author||'—'),7.5,'#333','start')+stxt(tx+238,ty+84,'Ind. '+esc(P.rev||'—')+' · Folio '+(schF+1)+'/'+L.nF,7.5,'#111','start','600');
+ return g+'</g>'}
+function drawSch(){
+ const L=layoutSch(),W=FW,H=FH;if(schF>=L.nF)schF=Math.max(0,L.nF-1);folNav(L.nF);const pg=L.pages[schF];
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W*zoom);svg.setAttribute('height',H*zoom);
+ let g=`<style>.wire{fill:none;stroke-linejoin:round;stroke-linecap:round}</style>`;
+ if(pg.t==='garde'){svg.innerHTML=g+gardeSvg(L);return}
+ g+=folFrame();
+ if(pg.t==='liste')g+=listeSvg(L,pg.k);else if(pg.t==='plc')g+=plcFolio(L,pg.pg);else if(pg.t==='impl')g+=implSvg();
+ else if(pg.t==='born')g+=bornSvg(L,pg);else if(pg.t==='cab')g+=cabSvg(L,pg);else if(pg.t==='nom')g+=nomSvg(L,pg);else g+=powerSvg(L,pg);
+ g+=cartouche(L,schF,pageTitle(L,schF));
  svg.innerHTML=g;
  svg.querySelectorAll('.sdev').forEach(el=>el.addEventListener('pointerdown',ev=>schDrag(ev,+el.dataset.id)));
  svg.querySelectorAll('.sterm').forEach(el=>el.addEventListener('pointerdown',ev=>schTerm(ev,+el.dataset.d,el.dataset.t)));
@@ -933,8 +1133,8 @@ function freeSpot(it){const e=S.enc,x1=e.w-M-4-it.w;
  return null}
 function schPlace(ref,ev){const it=ALL[ref],sp=freeSpot(it);
  const d={id:S.uid++,ref,x:sp?sp.x:Math.round(S.enc.w/2-it.w/2),y:sp?sp.y:Math.round(S.enc.h/2-it.h/2),tag:nextTag(it),ph:it.ph,note:''};if(!sp)snap(d);
- S.devs.push(d);check();schSetFol([d.id],schF+1);
- const cg=$('schc');if(ev&&cg){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(cg.getScreenCTM().inverse());
+ S.devs.push(d);check();const L0=layoutSch(),p0=L0.pages[schF];if(p0&&p0.t==='sch')schSetFol([d.id],p0.n+1);
+ const cg=p0&&p0.t==='sch'&&$('schc');if(ev&&cg){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(cg.getScreenCTM().inverse());
   d.sp={x:Math.max(FX0,Math.round((q.x-symW(d)/2)/10)*10),y:Math.max(FY0-60,Math.round((q.y-SHT/2)/10)*10)}}
  schSel=d.id;selW=null;
  toast(sp?`${d.tag} ajouté au folio ${schF+1} et placé dans l’armoire (rail ${rails().findIndex(r=>Math.abs(r-(d.y+it.h/2))<1)+1}).`:`${d.tag} ajouté au folio ${schF+1} — plus de place libre sur les rails : il est posé au centre de l’armoire, à déplacer en vue 3D.`);
@@ -953,7 +1153,7 @@ function plcAddr(m,j){if(m.pts[j])return '%'+m.pts[j].a;const b=+String(m.base||
 // liaisons d'une borne : [{e (autre extrémité), w}]
 function plcConn(dev,t){return S.wires.filter(w=>(w.a.dev===dev&&w.a.t===t)||(w.b.dev===dev&&w.b.t===t)).map(w=>({w,e:w.a.dev===dev&&w.a.t===t?w.b:w.a}))}
 const PARTNER={a:'b',b:'a',c0:'c1',c1:'c0',c2:'c3',c3:'c2',t3:'b3',b3:'t3',t0:'b0',b0:'t0',t1:'b1',b1:'t1'};
-function plcRef(L,e){const p=L.pos[e.dev];return p?'F'+(L.tf(e)+1):''}
+function plcRef(L,e){return refOf(L,e)}
 function plcFolio(L,pg){const W=FW,X0=FX0+14,X1=FX1-14;let g='';
  const T=(x,y,t,sz,c,a,wt)=>stxt(x,y,t,sz,c||'#111',a,wt),ln=(d,c,wd,da)=>`<path d="${d}" stroke="${c||'#111'}" stroke-width="${wd||1.2}" fill="none"${da?` stroke-dasharray="${da}"`:''}/>`;
  const cl=e=>esc(endLabel(e))+(plcRef(L,e)?' ('+plcRef(L,e)+')':'');
@@ -1035,56 +1235,59 @@ function schDrag(ev,id){ev.stopPropagation();ev.preventDefault();if(viewMode!=='
  el.setAttribute('stroke','#4d9fff');el.setAttribute('fill-opacity','.08');renderProps();
  const mv=e=>{const p=q(e);dx=p.x-p0.x;dy=p.y-p0.y;if(!moved&&Math.hypot(dx,dy)<4)return;moved=true;el.setAttribute('transform',`translate(${dx} ${dy})`);el.setAttribute('fill-opacity','.18')};
  const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);
-  if(moved){schFreeze();const o=schObj(id);if(o){o.fol=schF+1;o.sp={x:Math.max(FX0,Math.round((P.x+dx)/10)*10),y:Math.max(FY0-60,Math.round((P.y+dy)/10)*10)}}}
+  if(moved){schFreeze();const o=schObj(id);if(o){o.fol=schF-L.off+1;o.sp={x:Math.max(FX0,Math.round((P.x+dx)/10)*10),y:Math.max(FY0-60,Math.round((P.y+dy)/10)*10)}}}
   render()};
  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up)}
-function schSetFol(ids,F){schFreeze();const L=layoutSch();if(F==='new'){F=L.nF+1;O().folN=F}F=+F;
+function schSetFol(ids,F){schFreeze();const L=layoutSch();if(F==='new'){F=L.nN+1;O().folN=F}F=+F;
  ids.forEach(id=>{const o=schObj(id);if(o&&o.fol!==F){o.fol=F;delete o.sp}});if((O().folN|0)<F)O().folN=F}
-function renderSchProps(){const L=layoutSch(),n=L.nF,P=schSel!=null&&L.pos[schSel],d=P&&schDevs().find(v=>v.id===schSel);
- const wr=S.wires.find(v=>v.id===selW);
- if(wr&&!d){$('props').innerHTML=`<b>Câble ${esc(wr.label||'#'+wr.id)}</b><br><small style="color:#8d98a5">${esc(wireDesc(wr))}</small>
+function renderSchProps(){const L=layoutSch(),n=L.nN,pg=L.pages[schF]||{},P=schSel!=null&&L.pos[schSel],d=P&&!P.plc&&schDevs().find(v=>v.id===schSel);
+ const wr=S.wires.find(v=>v.id===selW),sn=f=>f-L.off+1,go=k=>{schF=layoutSch().off+k-1};
+ if(wr&&!d){$('props').innerHTML=`<b>Câble ${esc(wref(wr))}</b><br><small style="color:#8d98a5">${esc(wireDesc(wr))}</small>
   <div class="f">Type<select id="wt2">${Object.keys(WT).map(k=>`<option ${k===wr.type?'selected':''}>${k}</option>`).join('')}</select></div>
-  <div class="f">Repère<input id="wl" value="${esc(wr.label||'')}" placeholder="ex : W1"></div><button id="wdel">Supprimer le câble</button> <button id="wok">Fermer</button>
+  <div class="f">Repère<input id="wl" value="${esc(wr.label||'')}" placeholder="${esc(wref(wr))}"></div><button id="wdel">Supprimer le câble</button> <button id="wok">Fermer</button>
   <p style="color:#8d98a5;font-size:12px">Le câble existe aussi dans la vue 3D (même liste de câblage).</p>`;
   $('wt2').onchange=()=>{wr.type=$('wt2').value;render()};$('wl').onchange=()=>{wr.label=$('wl').value;render()};
   $('wdel').onclick=()=>{S.wires=S.wires.filter(v=>v.id!==wr.id);selW=null;render()};$('wok').onclick=()=>{selW=null;render()};return}
- const fopt=c=>Array.from({length:n},(_,i)=>`<option value="${i+1}" ${i+1===c?'selected':''}>Folio ${i+1}${folT(i)?' – '+esc(folT(i)):''}</option>`).join('')+'<option value="new">＋ Nouveau folio</option>';
+ const fopt=c=>Array.from({length:n},(_,i)=>`<option value="${i+1}" ${i+1===c?'selected':''}>Folio ${L.off+i+1}${folT(i)?' – '+esc(folT(i)):''}</option>`).join('')+'<option value="new">＋ Nouveau folio</option>';
  let h='';
- if(d){const it=ALL[d.ref],o=schObj(d.id);
+ if(d){const it=ALL[d.ref],o=schObj(d.id),k=sn(P.f);
   h+=`<b>${esc(d.tag||it.name)}</b><br><small style="color:#8d98a5">${esc(it.ref)} – ${esc(it.name)}</small>
   <div class="f">Repère<input id="stag" value="${esc(d.tag||'')}"></div>
-  <div class="f">Placer sur le folio<select id="sfol">${fopt(P.f+1)}</select></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="sfp" ${P.f?'':'disabled'}>◀ Folio précédent</button><button id="sfn">Folio suivant ▶</button>${o&&o.sp?'<button id="sauto">Position automatique</button>':''}<button id="sdel">Supprimer</button></div>
-  <p style="color:#8d98a5;font-size:12px">Glissez le symbole pour le placer librement sur le folio. Les câbles suivent ; un câble vers un autre folio se termine par un renvoi « → F… ».</p><hr style="border-color:#2a3441">`}
- h+=`<b>Folio ${schF+1} / ${n}</b> <small style="color:#8d98a5">A4 paysage</small>
-  <div class="f">Titre du folio<input id="sft" value="${esc(folT(schF))}" placeholder="ex : Puissance, Commande, Automate…"></div>
+  <div class="f">Placer sur le folio<select id="sfol">${fopt(k)}</select></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="sfp" ${k>1?'':'disabled'}>◀ Folio précédent</button><button id="sfn">Folio suivant ▶</button>${o&&o.sp?'<button id="sauto">Position automatique</button>':''}<button id="sdel">Supprimer</button></div>
+  <p style="color:#8d98a5;font-size:12px">Glissez le symbole pour le placer librement sur le folio. Les appareils câblés ensemble forment un départ (une colonne) sous les réseaux ; un câble vers un autre folio se termine par un renvoi « ▷ folio-colonne ».</p><hr style="border-color:#2a3441">`}
+ h+=`<b>Folio ${schF+1} / ${L.nF}</b> <small style="color:#8d98a5">A4 paysage</small>`;
+ if(pg.t==='sch')h+=`<div class="f">Titre du folio<input id="sft" value="${esc(folT(pg.n))}" placeholder="${esc(pg.auto||'ex : Puissance, Commande…')}"></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="sfadd">＋ Ajouter un folio</button><button id="sfdel" ${n>1?'':'disabled'}>🗑 Supprimer ce folio</button></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button id="sfman">📑 Répartir les équipements…</button><button id="sfreset">↺ Répartition automatique</button></div>
   <div class="f" style="margin-top:8px">Ajouter sur ce folio<select id="sadd"><option value="">＋ Élément de porte (bouton, voyant…)</option>${Object.keys(DT).map(k=>`<option value="${k}">${esc(DT[k].n)}</option>`).join('')}</select></div>
-  <p style="color:#8d98a5;font-size:12px">Ajouter un équipement : glissez-le depuis le catalogue (à gauche) sur le folio, ou double-cliquez dessus. Il est aussi posé sur un rail libre de l’armoire (vue 3D).<br>Câbler : <b>🔌 Câblage : ON</b>, puis cliquez une borne et une autre. Les câbles créés ici apparaissent en 3D.${d?'':'<br>Cliquez sur un symbole pour choisir son folio, glissez-le pour le déplacer.'}</p>`;
- $('props').innerHTML=h;
- if(d){$('sfol').onchange=()=>{schSetFol([d.id],$('sfol').value);schF=(schObj(d.id).fol||1)-1;render()};
-  $('sfp').onclick=()=>{schSetFol([d.id],P.f);schF=P.f-1;render()};
-  $('sfn').onclick=()=>{schSetFol([d.id],P.f+2);schF=P.f+1;render()};
+  <p style="color:#8d98a5;font-size:12px">Les réseaux distribués (L1, L2, L3, N, PE, +24 V, 0 V alimentant au moins 3 appareils) sont dessinés en haut du folio, comme des barres ; chaque appareil y est piqué.<br>Ajouter un équipement : glissez-le depuis le catalogue (à gauche) sur le folio, ou double-cliquez dessus. Il est aussi posé sur un rail libre de l’armoire (vue 3D).<br>Câbler : <b>🔌 Câblage : ON</b>, puis cliquez une borne et une autre.${d?'':'<br>Cliquez sur un symbole pour choisir son folio, glissez-le pour le déplacer.'}</p>`;
+ else h+=`<div style="margin:6px 0">${esc(pageTitle(L,schF))}</div><p style="color:#8d98a5;font-size:12px">Folio généré automatiquement (page de garde, liste des folios, automate, implantation, borniers, repères de câbles, nomenclature). Il se met à jour avec le projet.</p>`;
+ h+=`<div style="margin-top:8px"><button id="sfproj">🧾 Cartouche et page de garde…</button></div>`;
+ $('props').innerHTML=h;$('sfproj').onclick=projModal;
+ if(d){$('sfol').onchange=()=>{schSetFol([d.id],$('sfol').value);go(schObj(d.id).fol||1);render()};
+  $('sfp').onclick=()=>{const k=sn(P.f)-1;schSetFol([d.id],k);go(k);render()};
+  $('sfn').onclick=()=>{const k=sn(P.f)+1;schSetFol([d.id],k);go(k);render()};
   if($('sauto'))$('sauto').onclick=()=>{delete schObj(d.id).sp;render()};
   $('stag').onchange=()=>{const o=schObj(d.id),v=$('stag').value.trim();if(d.door)o.label=v;else o.tag=v;render()};
   $('sdel').onclick=()=>{if(!confirm('Supprimer '+(d.tag||ALL[d.ref].name)+' (schéma, armoire et câbles reliés) ?'))return;if(d.door){S.door=S.door.filter(v=>v.id!==d.id);S.wires=S.wires.filter(w=>w.a.dev!==d.id&&w.b.dev!==d.id)}else{delDev(d.id);check()}schSel=null;render()}}
+ if(pg.t!=='sch')return;
  $('sadd').onchange=()=>{if($('sadd').value)addDoor($('sadd').value,1)};
- $('sft').onchange=()=>{const T=O().folT=O().folT||[];T[schF]=$('sft').value.trim();render()};
- $('sfadd').onclick=()=>{schFreeze();O().folN=L.nF+1;schF=L.nF;schSel=null;render()};
- $('sfdel').onclick=()=>{if(L.plc[schF]){toast('Les folios automate sont générés automatiquement à partir des stations (CPU + modules).');return}const F=schF+1,k=schDevs().filter(v=>L.pos[v.id]&&L.pos[v.id].f===schF);
-  if(k.length&&!confirm(`Supprimer le folio ${F} ? Ses ${k.length} équipement(s) iront sur le folio ${F>1?F-1:2}${F>1?'':' (qui devient le folio 1)'}.`))return;
+ $('sft').onchange=()=>{const T=O().folT=O().folT||[];T[pg.n]=$('sft').value.trim();render()};
+ $('sfadd').onclick=()=>{schFreeze();O().folN=L.nN+1;go(L.nN+1);schSel=null;render()};
+ $('sfdel').onclick=()=>{const F=pg.n+1,k=schDevs().filter(v=>L.pos[v.id]&&L.pos[v.id].f===schF);
+  if(k.length&&!confirm(`Supprimer ce folio ? Ses ${k.length} équipement(s) iront sur le folio ${F>1?L.off+F-1:L.off+2}${F>1?'':' (qui prend sa place)'}.`))return;
   schFreeze();const to=F>1?F-1:2;k.forEach(v=>{const o=schObj(v.id);o.fol=to;delete o.sp});
-  schDevs().forEach(v=>{const o=schObj(v.id);if(o&&o.fol>F)o.fol--});(O().folT||[]).splice(schF,1);O().folN=L.nF-1;schF=Math.max(0,schF-1);render()};
+  schDevs().forEach(v=>{const o=schObj(v.id);if(o&&o.fol>F)o.fol--});(O().folT||[]).splice(pg.n,1);O().folN=L.nN-1;go(Math.max(1,F-1));render()};
  $('sfman').onclick=folModal;
  $('sfreset').onclick=()=>{if(!confirm('Revenir à la répartition automatique ? Les folios choisis et les positions libres des symboles seront oubliés (les titres de folio sont conservés).'))return;
-  schDevs().forEach(v=>{const o=schObj(v.id);if(o){delete o.fol;delete o.sp}});O().folN=0;schF=0;render()};
+  schDevs().forEach(v=>{const o=schObj(v.id);if(o){delete o.fol;delete o.sp}});O().folN=0;go(1);render()};
 }
 function folModal(){const L=layoutSch(),n=L.nN,ds=schDevs().filter(d=>L.pos[d.id]&&!L.pos[d.id].plc).sort((a,b)=>L.pos[a.id].f-L.pos[b.id].f);
- const opt=c=>Array.from({length:n+1},(_,i)=>`<option value="${i+1}" ${i+1===c?'selected':''}>${i<n?'Folio '+(i+1)+(folT(i)?' – '+esc(folT(i)):''):'＋ Nouveau folio '+(n+1)}</option>`).join('');
+ const opt=c=>Array.from({length:n+1},(_,i)=>`<option value="${i+1}" ${i+1===c?'selected':''}>${i<n?'Folio '+(L.off+i+1)+(folT(i)?' – '+esc(folT(i)):''):'＋ Nouveau folio'}</option>`).join('');
  modal('Répartition des équipements sur les folios (A4 paysage)',`<p style="margin-top:0;color:#8d98a5">Choisissez le folio de chaque équipement. Les câbles entre deux folios se terminent par un renvoi « → F… ». L’automate et ses modules d’E/S ont leurs propres folios, placés à la fin (configuration + un folio par module).</p>
-  <div style="max-height:55vh;overflow:auto"><table style="width:100%"><tr><th>Repère</th><th>Désignation</th><th>Folio</th></tr>${ds.map(d=>{const it=ALL[d.ref];return `<tr><td><b>${esc(d.tag||'—')}</b></td><td>${esc(it.name)}<br><small style="color:#8d98a5">${esc(d.door?'Porte':it.ref)}</small></td><td><select data-id="${d.id}">${opt(L.pos[d.id].f+1)}</select></td></tr>`}).join('')}</table></div>`,
-  [{t:'Enregistrer',p:1,f:()=>{const ch=[...document.querySelectorAll('select[data-id]')].filter(s=>+s.value!==L.pos[+s.dataset.id].f+1);if(!ch.length)return;
+  <div style="max-height:55vh;overflow:auto"><table style="width:100%"><tr><th>Repère</th><th>Désignation</th><th>Folio</th></tr>${ds.map(d=>{const it=ALL[d.ref];return `<tr><td><b>${esc(d.tag||'—')}</b></td><td>${esc(it.name)}<br><small style="color:#8d98a5">${esc(d.door?'Porte':it.ref)}</small></td><td><select data-id="${d.id}">${opt(L.pos[d.id].f-L.off+1)}</select></td></tr>`}).join('')}</table></div>`,
+  [{t:'Enregistrer',p:1,f:()=>{const ch=[...document.querySelectorAll('select[data-id]')].filter(s=>+s.value!==L.pos[+s.dataset.id].f-L.off+1);if(!ch.length)return;
     schFreeze();ch.forEach(s=>{const o=schObj(+s.dataset.id);if(o){o.fol=+s.value;delete o.sp}});O().folN=Math.max(O().folN|0,...ch.map(s=>+s.value));render()}},{t:'Annuler',f:()=>{}}])}
 
 // ---------- RENDU ----------
@@ -1470,8 +1673,21 @@ function termPlan(){const rows=[['Repère','Référence','Niveau','Haut : borne'
   const n=Math.max(T.filter(t=>t.dir<0).length,T.filter(t=>t.dir>0).length);for(let i=0;i<n;i++)rows.push([d.tag||'',d.ref,'N'+(i+1)].concat(side(T.find(t=>t.id==='t'+i)),side(T.find(t=>t.id==='b'+i))))});
  return rows}
 // ---------- cartouche / impression ----------
-function projModal(){const P=S.proj=S.proj||{};modal('Informations du projet (cartouche)',`<div class="ed1"><label>Titre du schéma<input id="pj_n" value="${esc(P.name||'')}" placeholder="Schéma électrique – ..."></label><label>Client<input id="pj_c" value="${esc(P.client||'')}"></label><label>Auteur<input id="pj_a" value="${esc(P.author||'')}"></label><label>Indice de révision<input id="pj_r" value="${esc(P.rev||'')}" placeholder="A"></label></div>`,
- [{t:'Enregistrer',p:1,f:()=>{P.name=$('pj_n').value;P.client=$('pj_c').value;P.author=$('pj_a').value;P.rev=$('pj_r').value;render()}},{t:'Annuler',f:()=>{}}])}
+function projModal(){const P=S.proj=S.proj||{},D=projD();let logo=D.logo,cli=P.cliLogo||'';
+ const f=(id,l,v,ph,ty)=>`<label>${l}<input id="${id}"${ty?` type="${ty}"`:''} value="${esc(v||'')}" placeholder="${esc(ph||'')}"></label>`,ta=(id,l,v)=>`<label>${l}<textarea id="${id}" rows="3" style="width:100%;resize:vertical;font:inherit">${esc(v||'')}</textarea></label>`;
+ const im=(id)=>`<img id="${id}" style="max-height:46px;max-width:170px;background:#fff;padding:2px;border-radius:3px;display:block;margin:4px 0">`;
+ const bg=modal('Informations du projet (cartouche et page de garde)',`<div style="max-height:64vh;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;min-width:620px" class="pjg">
+  <div class="ed1">${f('pj_n','Titre du projet / de l’armoire',P.name,'Armoire A69 Bis')}${f('pj_doc','N° de document',P.doc,'S42SC183')}${f('pj_aff','Affaire n°',P.aff,'47.88.27')}${f('pj_r','Indice de révision',P.rev,'A')}${f('pj_i','Installation (=)',P.inst)}${f('pj_lo','Localisation (+)',P.loc,'A69')}</div>
+  <div class="ed1">${f('pj_a','Dessiné par (dessinateur)',P.author)}${f('pj_dc','Date de création',P.dCre,'','date')}${f('pj_v','Vérifié par (correcteur)',P.verif)}${f('pj_dv','Date de vérification',P.dVer,'','date')}${f('pj_ap','Approuvé par',P.appr)}</div>
+  <div class="ed1">${f('pj_s','Société (auteur du dossier)',D.soc)}${ta('pj_sa','Adresse de la société',D.socAdr)}<label>Logo (cartouche de chaque folio et page de garde)${im('pj_li')}<input type="file" id="pj_lf" accept="image/*"></label><div style="display:flex;gap:6px"><button type="button" id="pj_lp">Logo Papeteries Palm</button><button type="button" id="pj_l0">Sans logo</button></div></div>
+  <div class="ed1">${f('pj_c','Client',P.client)}${ta('pj_ca','Adresse du client',P.cliAdr)}<label>Logo du client (page de garde)${im('pj_ci')}<input type="file" id="pj_cf" accept="image/*"></label><div><button type="button" id="pj_c0">Sans logo client</button></div></div></div>`,
+ [{t:'Enregistrer',p:1,f:()=>{const v=id=>bg.querySelector('#'+id).value;
+   Object.assign(P,{name:v('pj_n'),doc:v('pj_doc'),aff:v('pj_aff'),rev:v('pj_r'),inst:v('pj_i'),loc:v('pj_lo'),author:v('pj_a'),dCre:v('pj_dc'),verif:v('pj_v'),dVer:v('pj_dv'),appr:v('pj_ap'),soc:v('pj_s'),socAdr:v('pj_sa'),client:v('pj_c'),cliAdr:v('pj_ca')});
+   if(logo===PALM_LOGO)delete P.logo;else P.logo=logo;if(cli)P.cliLogo=cli;else delete P.cliLogo;render()}},{t:'Annuler',f:()=>{}}]);
+ const show=()=>{const a=bg.querySelector('#pj_li'),b=bg.querySelector('#pj_ci');a.style.display=logo?'block':'none';if(logo)a.src=logo;b.style.display=cli?'block':'none';if(cli)b.src=cli};show();
+ const rd=(inp,cb)=>{const fl=inp.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,640/i.width,320/i.height),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.9));show()};i.src=r.result};r.readAsDataURL(fl)};
+ bg.querySelector('#pj_lf').onchange=e=>rd(e.target,u=>logo=u);bg.querySelector('#pj_cf').onchange=e=>rd(e.target,u=>cli=u);
+ bg.querySelector('#pj_lp').onclick=()=>{logo=PALM_LOGO;show()};bg.querySelector('#pj_l0').onclick=()=>{logo='';show()};bg.querySelector('#pj_c0').onclick=()=>{cli='';show()};}
 
 // ---------- vue porte (face avant) ----------
 // ---------- porte ouverte : câblage des éléments de porte ----------
@@ -1524,7 +1740,7 @@ const DT={pbg:{n:'Bouton poussoir vert',c:'#22a447',s:'pb'},pbr:{n:'Bouton pouss
 Object.keys(DT).forEach(k=>{ALL['__D'+k]={ref:'Élément de porte',name:DT[k].n,desc:'Face avant',w:96,h:120,d:0,kind:'dr',dt:k,ph:''}});
 function addDoor(t,inSch){if(!inSch&&viewMode!=='door'&&viewMode!=='open')setView('door');const e=S.enc;S.door=S.door||[];const big=t==='hmi'||t==='sg',sx=big?110:50,sy=big?85:60;let x=60,y=90;
  outer:for(let r=0;r<40;r++)for(let c=0;c<Math.max(1,Math.floor((e.w-80)/sx));c++){const cx=60+c*sx,cy=90+r*sy;if(cy>e.h-40)break outer;if(!S.door.some(o=>Math.abs(o.x-cx)<sx*.9&&Math.abs(o.y-cy)<sy*.9)){x=cx;y=cy;break outer}}
- const it={id:S.uid++,type:t,x,y,label:DT[t].n.replace('Bouton poussoir ','BP ').replace('Voyant ','H ').replace('Arrêt d’urgence','AU').replace('Sélecteur 2 positions','S1').replace('Écran / IHM','IHM').replace('Sectionneur général','Q0')};S.door.push(it);selDoor=it.id;if(inSch&&viewMode==='sch'){schSetFol([it.id],schF+1);schSel=it.id;toast(it.label+' ajouté sur la porte et sur le folio '+(schF+1)+'.')}render()}
+ const it={id:S.uid++,type:t,x,y,label:DT[t].n.replace('Bouton poussoir ','BP ').replace('Voyant ','H ').replace('Arrêt d’urgence','AU').replace('Sélecteur 2 positions','S1').replace('Écran / IHM','IHM').replace('Sectionneur général','Q0')};S.door.push(it);selDoor=it.id;if(inSch&&viewMode==='sch'){const L0=layoutSch(),p0=L0.pages[schF];if(p0&&p0.t==='sch')schSetFol([it.id],p0.n+1);schSel=it.id;toast(it.label+' ajouté sur la porte et sur le folio '+(schF+1)+'.')}render()}
 function doorItem(i){const t=DT[i.type],x=i.x,y=i.y;let s='';
  if(t.s==='sg')s=`<rect x="${x-30}" y="${y-30}" width="60" height="60" rx="3" fill="#f4c20d" stroke="#8a6d00"/><circle cx="${x}" cy="${y}" r="19" fill="#1f2227"/><rect x="${x-25}" y="${y-6}" width="50" height="12" rx="6" fill="#d90000" stroke="#7a0000"/><text x="${x}" y="${y-33}" font-size="0"></text>`;
  else if(t.s==='hmi')s=`<rect x="${x-48}" y="${y-30}" width="96" height="60" rx="3" fill="#2a2d31" stroke="#111"/><rect x="${x-42}" y="${y-24}" width="84" height="48" rx="1.5" fill="#0f1a24"/><rect x="${x-42}" y="${y-24}" width="84" height="48" rx="1.5" fill="url(#gloss)" opacity=".6"/><text x="${x}" y="${y+3}" font-size="7" fill="#5ec7ff" text-anchor="middle" font-family="Segoe UI,Arial">HMI</text>`;
@@ -1569,7 +1785,8 @@ function renderCabs(){const b=$('cabbar');if(!b)return;if(!S.cabs){S.cabs=[{name
  b.querySelectorAll('.cx').forEach(x=>x.onclick=e=>{e.stopPropagation();cabDel(S.cur)})}
 
 // ---------- vues ----------
-function setView(v){viewMode=v;pend=null;const off=v==='sch'||v==='door';
+function setView(v){const was=viewMode;viewMode=v;pend=null;const off=v==='sch'||v==='door';
+ if(v==='sch'&&was!=='sch'){try{const L=layoutSch();if(schF<L.off)schF=L.off}catch(e){}}
  if(v==='door'){wireMode=false;$('bwire').textContent='🔌 Câblage : OFF';$('bwire').style.background=''}
  $('bwire').disabled=v==='door';['bduct','bcross','badh','badv','bdreset'].forEach(i=>$(i).disabled=off);
  $('bview').textContent=v==='sch'?'🧊 Retour vue 3D':'📐 Schéma électrique';$('bview').style.background=v==='sch'?'#1f6feb':'';
@@ -1766,7 +1983,7 @@ const HELP=[
 ['edit','4. Édition : copier, aligner, annuler','<ul><li><b>Annuler / Rétablir</b> : Ctrl+Z / Ctrl+Y (historique illimité en session).</li><li><b>Copier / Coller / Dupliquer</b> : Ctrl+C, Ctrl+V, Ctrl+D. Les câbles entre appareils copiés sont recopiés.</li><li><b>Tout sélectionner</b> : Ctrl+A.</li><li><b>Aligner sur le rail</b>, <b>Serrer</b> (supprime les espaces) et <b>Répartir</b> régulièrement s’appliquent à la sélection.</li></ul>'],
 ['duct','5. Goulottes','<p>Les goulottes (canaux de câblage) sont créées automatiquement entre les rails. Vous pouvez les modifier dans l’onglet <b>Câblage</b> :</p><ul><li><b>➕ Goulotte ↔ / ↕</b> ajoute une goulotte horizontale ou verticale.</li><li><b>Glisser</b> une goulotte la déplace, les <b>poignées jaunes</b> à ses extrémités l’allongent. Dans le panneau de droite : longueur, largeur, position, pivoter, supprimer.</li><li><b>↺ Goulottes auto</b> remet la disposition automatique.</li><li><b>🧰 Câbles en goulotte</b> affiche ou masque les câbles à l’intérieur des goulottes ; <b>✂ Câbles croisés</b> masque les câbles qui se croisent pour y voir clair.</li></ul>'],
 ['wire','6. Câbler','<ol><li>Onglet <b>Câblage</b> : choisissez le <b>type de câble</b> (L1 marron, L2 noir, L3 gris, N bleu, PE vert/jaune, <b>24 V bleu foncé</b>, <b>0 V blanc</b>, signal violet, <b>paire instrumentation 4-20 mA : + rouge / 0 V − blanc</b>, réseau PROFINET…). Le type est <b>choisi automatiquement</b> d’après la borne quand c’est possible (24V, 0V, N, PE, L1…, voies DI/DQ, AI/AQ, I+/I−).</li><li>Cliquez <b>🔌 Câblage : OFF</b> pour passer en ON : toutes les bornes apparaissent avec leur <b>nom écrit à côté</b> (bouton « 🏷 Noms des bornes » pour l’afficher ou le masquer).</li><li>Cliquez une borne puis une deuxième borne : le câble est créé et <b>suit les goulottes par le plus court chemin</b>.</li><li>Survolez une borne ou un câble pour voir tout son chemin. Cliquez un câble pour le sélectionner : dans le panneau de droite, changez son <b>type</b>, son <b>repère</b>, sa <b>section</b>, ajoutez des <b>goulottes à traverser</b> dans l’ordre voulu, ou supprimez-le.</li><li>Vous pouvez aussi <b>glisser le milieu d’un câble sur une goulotte</b> pour l’y faire passer.</li><li>Les ports RJ45 ne se relient qu’à d’autres ports RJ45 (type réseau).</li></ol><p><b>🔢 Repères auto</b> donne W1, W2… aux câbles. <b>Numéroter par potentiel</b> (onglet Contrôles) donne le même numéro à tous les câbles d’un même potentiel électrique, comme en câblage réel.</p>'],
-['sch','7. Schéma électrique et folios','<p>Onglet <b>Affichage → 📐 Schéma électrique</b> : le schéma est généré automatiquement à partir des appareils et des câbles. Il se met à jour tout seul quand vous modifiez l’implantation ou le câblage en vue 3D.</p><ul><li>Le schéma est découpé en <b>folios A4 paysage</b> (cadre, zones 1…8 / A…F, cartouche). Utilisez les flèches <b>◀ ▶</b> en bas de l’écran.</li><li><b>Choisir le folio d’un équipement</b> : cliquez sur son symbole, puis choisissez le folio dans le panneau de droite (ou ◀ / ▶). <b>📑 Répartir les équipements…</b> donne la liste complète avec un folio par équipement.</li><li><b>Déplacer un symbole</b> : glissez-le où vous voulez sur le folio ; « Position automatique » le remet dans la ligne.</li><li>Chaque folio peut avoir un <b>titre</b> (Puissance, Commande, Automate…) repris dans le cartouche. <b>＋ Ajouter un folio</b>, <b>🗑 Supprimer ce folio</b> ; <b>↺ Répartition automatique</b> revient à la mise en page d’origine.</li><li>Un câble qui va vers un autre folio se termine par un renvoi <b>« → F2 · QM1:2/T1 »</b> : vous savez où il continue.</li><li><b>Folios automate</b> (générés à la fin, à partir de chaque station CPU + modules) : un folio de <b>configuration</b> (emplacements, références, PROFINET, alimentation L+/M) puis <b>un folio par module, 8 voies par folio</b> : barre du module avec adresses %I/%Q/%IW, cartouches de fonction en haut (nom de variable de la simulation ou appareil raccordé), symbole de l’appareil (contact, voyant, bobine, borne, passe-cloison) avec son repère et son folio, « réserve » pour les voies libres.</li><li>Les <b>passe-cloisons</b> apparaissent avec leur câble (moteur M 3~, arrivée, câble terrain) et leur destination.</li><li><b>🖨 Imprimer / PDF</b> imprime tous les folios en A4 paysage (choisissez « Enregistrer au format PDF »). Le cartouche (titre, client, auteur, indice, folio) vient de <b>Infos projet</b>.</li></ul>'],
+['sch','7. Schéma électrique et folios','<p>Onglet <b>Affichage → 📐 Schéma électrique</b> : le schéma est généré automatiquement à partir des appareils et des câbles. Il se met à jour tout seul quand vous modifiez l’implantation ou le câblage en vue 3D.</p><ul><li><b>Folio 1 – page de garde</b> : tableau des indices, bloc société (logo, adresse), <b>dessinateur, vérificateur, dates de création et de vérification</b>, n° d’affaire, bloc client, titre du projet, n° de document. Tous ces champs se règlent dans <b>🧾 Cartouche et page de garde…</b> (panneau de droite du schéma, ou <b>Infos projet</b>). Le logo Papeteries Palm est fourni ; vous pouvez en charger un autre ou n’en mettre aucun.</li><li><b>Folio 2 – liste des folios</b> : numéro, désignation et indice de modification de chaque folio.</li><li><b>Folios de puissance et de commande</b> : format A4 paysage, <b>21 colonnes numérotées</b> en haut, cartouche en bas (logo, dessiné/vérifié, indices, n° de document, titre, folio ◄ ►). <b>Les réseaux sont en haut</b> (L1, L2, L3, N, PE, +24 V, 0 V dès qu’ils alimentent plusieurs appareils), chaque départ est une colonne qui y est piquée, avec son nom écrit verticalement en bas. Les réseaux se terminent par un renvoi vers le folio suivant (« ▷ 4-1 »).</li><li>Les <b>renvois</b> utilisent le format <b>folio-colonne</b> : « A2:DI0 ▷ 6-3 » = suite au folio 6, colonne 3.</li><li><b>Choisir le folio d’un équipement</b> : cliquez sur son symbole, puis choisissez le folio dans le panneau de droite. <b>📑 Répartir les équipements…</b> donne la liste complète. Glissez un symbole pour le déplacer ; « Position automatique » le remet dans sa colonne.</li><li><b>Folios automate</b> : un folio de configuration par station, puis un folio par module (8 voies), avec adresses %I/%Q, fonction, appareil raccordé et renvoi.</li><li><b>Folios de fin</b> : <b>implantation</b> (vue de face de l’armoire cotée, rails), <b>borniers</b> (une barrette par rail, câbles et destinations dessus/dessous), <b>repères des câbles</b> (tableau : repère, folio-colonne, de, vers, type/couleur, section, longueur) et <b>nomenclature</b>.</li><li><b>🖨 Imprimer / PDF</b> imprime tous les folios en A4 paysage (choisissez « Enregistrer au format PDF »).</li></ul>'],
 ['door','8. Porte fermée, porte ouverte et éléments de porte','<ol><li>Onglet <b>Porte → 🚪 Porte fermée</b> : vue de face. Ajoutez des <b>boutons, voyants, sélecteur, arrêt d’urgence, sectionneur général, écran IHM</b> avec les boutons du groupe « Ajouter sur la porte » et glissez-les à la bonne place. Cliquez un élément pour changer son repère, son type ou sa position.</li><li>Onglet <b>Porte → 📂 Porte ouverte</b> : l’intérieur est au milieu et la ou les portes sont ouvertes sur les côtés, vues de l’arrière, avec les bornes de chaque élément (2 par voyant ou bouton, 4 pour l’arrêt d’urgence, 6 pour le sectionneur).</li><li>Activez <b>Câblage</b> et reliez une borne de porte à une borne de l’intérieur. Les câbles passent <b>automatiquement par une rainure</b> (goulotte virtuelle entre porte et coffret), puis par les goulottes de l’intérieur.</li><li>Avec <b>2 portes</b> (onglet Coffret), les éléments situés à gauche vont sur la porte gauche, ceux de droite sur la porte droite.</li></ol>'],
 ['lib','9. Bibliothèque personnelle et éditeur de composants','<ul><li>Onglet <b>Bibliothèque → ➕ Nouveau composant</b> : saisissez référence, nom, dimensions, <b>nombre de bornes en haut et en bas</b>, leurs noms, et une <b>image</b> à afficher (photo de face).</li><li><b>📁 Nouveau dossier</b> : classez vos composants ; glissez une carte du catalogue sur un dossier pour la ranger. Le crayon ✎ d’une carte modifie le composant.</li><li><b>Exporter / Importer</b> la bibliothèque pour la partager avec un collègue ou la sauvegarder.</li></ul>'],
 ['calc','10. Contrôles, calculs et analyses (onglet Contrôles)','<ul><li><b>🔍 Contrôles automatiques</b> : chevauchements, appareil hors du coffret, profondeur, goulottes trop remplies, sections trop faibles, chute de tension, tension incompatible sur une borne, 24 V disponible, sectionneur général et arrêt d’urgence manquants, température interne.</li><li><b>⚡ Bilan puissance et sections</b> : courants et puissance installée par départ.</li><li><b>🧮 Calcul des câbles</b> : pour chaque câble, courant déduit des appareils reliés, <b>section conseillée</b>, <b>longueur réelle</b> (chemin dans les goulottes), <b>chute de tension</b>. Le bouton « Appliquer les sections conseillées » les enregistre sur tous les câbles.</li><li><b>🌡 Thermique</b> : somme des pertes des appareils (modifiables), surface d’échange, <b>température interne estimée</b>, et si besoin le <b>débit de ventilateur</b> ou la puissance de refroidissement à prévoir.</li><li><b>💶 Chiffrage</b> : saisissez le prix de chaque référence (mémorisé pour les prochains projets), une marge, et obtenez total HT / TTC. Export CSV pour Excel.</li><li><b>🔗 Liaisons entre coffrets</b> : câbles entre deux coffrets du projet.</li></ul><p>Tous les calculs sont <b>indicatifs</b> : à valider selon NF C 15-100, IEC 61439 et IEC 60204-1 et les fiches constructeur.</p>'],

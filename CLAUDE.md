@@ -41,17 +41,22 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   `toast()`, `dl(nom,données,type)`, `esc`, `fN`, `runChecks`, `wireCalc`, `bomRows`.
 - Modules : note de calcul (`noteModal`, `noteCalc`, `noteLoad`), câbles/thermique/prix, DXF, rapport HTML, révisions,
   aide (`HELP`, `showHelp`, `loadExample`).
-- Schéma (vue 'sch') : folios A4 paysage `FW×FH` = 1188×840 (4 unités/mm), cadre + zones 1…8/A…F + cartouche (`folFrame`).
-  `layoutSch()` → {pos,nF,sc} : équipements avec `fol` (n° de folio, 1-based) et `sp` (position libre {x,y}) sur l'objet
-  (S.devs ou S.door) ; les autres s'enchaînent après (2 lignes par folio, `schLay`). `schFreeze()` fige la répartition
-  avant toute modification manuelle. Titres/nb de folios : `S.opts.folT`, `S.opts.folN`. Panneau : `renderSchProps`, `folModal`.
-  Édition depuis le schéma : `schPlace` (catalogue → rail libre `freeSpot` en 3D), `schTerm` (câblage via `termClick`),
-  `addDoor(t,1)`. Bornes des éléments de porte réorientées pour le schéma par `sT()` (13/11/21/X1 en haut).
-  `schOut=true` pendant export/impression (pas de poignées ni de sélection).
+- Schéma (vue 'sch'), mise en page copiée du PDF client : folios A4 paysage `FW×FH` = 1188×840, 21 colonnes numérotées
+  en haut (`NCOL`, `fcol`), cartouche bas (`cartouche(L,f,titre)` : logo | dessiné/vérifié/approuvé | indices | doc n° |
+  titre | folio ◄ ►). `layoutSch()` → {pos,nF,nN,off,nList,pages,plc,tf,…} ; `pages` dans l'ordre :
+  {t:'garde'} (`gardeSvg`), {t:'liste'} (`listeSvg`), {t:'sch'} (`powerSvg`), {t:'plc'} (`plcFolio`), {t:'impl'} (`implSvg`),
+  {t:'born'} (`bornSvg`, une barrette par rail `bornStrips`), {t:'cab'} (`cabSvg`, d'après `wireCalc`), {t:'nom'} (`nomSvg`).
+  `pos[id].f` = index de page GLOBAL ; `fol` sur l'objet = n° de folio schéma (page = off + fol − 1, off = 1 + nList).
+  Folios de puissance : `busPlan` (réseaux L1/L2/L3/N/PE/24V/0V en haut, union-find, répartiteurs/psu fusionnés),
+  `powerCols` (départs en colonnes, profondeur BFS), `packCols`/`placeFolio`. Renvois « folio-colonne » via `refOf`.
+  Champs du cartouche/page de garde : `projD()` / `projModal` (S.proj : author, dCre, verif, dVer, appr, soc, socAdr, logo,
+  client, cliAdr, cliLogo, doc, aff, inst, loc) ; `PALM_LOGO` = logo Papeteries Palm (JPEG data URL) par défaut.
+  `schFreeze()` fige la répartition. Panneau : `renderSchProps`, `folModal`. Édition : `schPlace`, `schTerm`, `addDoor(t,1)`.
+  Bornes des éléments de porte réorientées par `sT()`. `schOut=true` pendant export/impression.
 - Types de câbles `WT` : 24V bleu foncé, 0V blanc, Instru 4-20 mA + rouge / 0 V − blanc. Anciens noms migrés par
   `migS` (WT_OLD) au chargement ; `autoType(label)` choisit le type d'après la borne dans `termClick`.
 - Folios automate : `plcPlan()` → pages {type:'cfg',st} puis {type:'io',m,ch0,ch1} (8 voies) ajoutées APRÈS les `nN`
-  folios normaux (`L.plc[f]`, dessin `plcFolio`, titre `plcTitle`). Les équipements des stations y ont `pos.plc=true`
+  folios schéma (`L.plc[f]`, dessin `plcFolio`, titre `plcTitle`). Les équipements des stations y ont `pos.plc=true`
   (ni `fol` ni déplacement) ; `L.tf(term)` donne le folio d'une voie c# pour les renvois.
 - Simulation (onglet Simulation, dock `#simdock`) : `SIM` (état d'exécution), `simD()` = S.sim {tags, prog (blocs ladder),
   gr (GRAFCET steps/trs, transition `any:true` = depuis n'importe quelle étape), inst (objets process), strict}.
