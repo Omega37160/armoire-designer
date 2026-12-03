@@ -12,6 +12,12 @@ New-Item -ItemType Directory -Force "assets" | Out-Null
 if (Test-Path "..\ArmoireDesigner.html") { Copy-Item "..\ArmoireDesigner.html" "assets\ArmoireDesigner.html" -Force }
 if (Test-Path "..\ArmoireDesigner.ico")  { Copy-Item "..\ArmoireDesigner.ico"  "assets\ArmoireDesigner.ico" -Force }
 if (-not (Test-Path "assets\ArmoireDesigner.html")) { throw "ArmoireDesigner.html introuvable (attendu dans le dossier parent)" }
+# Numéro de version affiché dans l'application (const APP_VER)
+$htmlPath = Join-Path $PSScriptRoot "assets\ArmoireDesigner.html"
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$html = [IO.File]::ReadAllText($htmlPath, $utf8)
+$html = [regex]::Replace($html, "const APP_VER='[^']*';", "const APP_VER='$Version';")
+[IO.File]::WriteAllText($htmlPath, $html, $utf8)
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw "Rust n'est pas installé : https://rustup.rs" }
 
 # 2. Compiler

@@ -191,7 +191,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:3px 4px;border-bottom:1p
  <div class="rg"><div class="rb"><button id="bhelp">📘 Procédure pas à pas</button><button id="bex">🎓 Charger un exemple guidé</button><button id="bpoly">🏭 Projet : préparation de polymère</button><button id="bkeys">⌨ Raccourcis clavier</button></div><span>Prise en main</span></div>
  <div class="rg"><div class="rb hl2"><div><b>Glisser</b> un équipement du catalogue vers un rail DIN</div><div><b>Suppr</b> supprimer · <b>Ctrl+Z/Y</b> annuler/rétablir · <b>Ctrl+C/V/D</b> copier/coller/dupliquer</div><div><b>Maj+clic</b> ou rectangle = sélection multiple · <b>Ctrl+molette</b> zoom</div></div><span>Base</span></div>
  <div class="rg"><div class="rb hl2"><div>Onglet <b>Câblage</b> : activez le mode puis cliquez deux bornes</div><div>Glissez le milieu d’un câble sur une goulotte pour l’y faire passer</div></div><span>Câbles</span></div>
- <div class="rg"><div class="rb hl2"><div>Armoire Designer · <b>powered by Quentin</b></div><div>Cotes et références indicatives : à vérifier sur les fiches constructeur</div></div><span>À propos</span></div>
+ <div class="rg"><div class="rb hl2"><div>Armoire Designer <b id="appver"></b> · <b>powered by Quentin</b></div><div>Cotes et références indicatives : à vérifier sur les fiches constructeur</div></div><span>À propos</span></div>
 </div>
 </div>
 <input type="file" id="fl" accept=".json" hidden><input type="file" id="fl2" accept=".json" hidden>
@@ -209,6 +209,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:3px 4px;border-bottom:1p
 <div id="status">Glissez un équipement du catalogue vers un rail DIN. Suppr = supprimer · Ctrl+D = dupliquer · Ctrl+molette = zoom · bouton « Câblage » pour relier les bornes</div>
 
 <script>
+const APP_VER='1.0.8';
+try{document.getElementById('appver').textContent='v'+APP_VER;document.title='Armoire Designer v'+APP_VER}catch(e){}
 // ---------- CATALOGUE (cotes indicatives en mm : à vérifier sur fiche constructeur) ----------
 const GVR=[['01','0,10–0,16',''],['02','0,16–0,25',''],['03','0,25–0,40',''],['04','0,40–0,63',''],['05','0,63–1',''],['06','1–1,6',''],['07','1,6–2,5',''],['08','2,5–4','1,5'],['10','4–6,3','2,2'],['14','6–10','4'],['16','9–14','5,5'],['20','13–18','7,5'],['21','17–23','9'],['22','20–25','11'],['32','24–32','15']];
 const CAT=[];
@@ -913,7 +915,7 @@ function gardeSvg(L){const P=S.proj||{},D=projD(),x0=600,x1=FW-26,w=x1-x0,c=[0,.
  g+=TX(x0+w/2,y+ht-36,'Schéma électrique',10,'#111','middle','700')+TX(x0+w/2,y+ht-22,'Page de garde',10,'#111','middle','700');
  y+=ht+12;const hd=36,xd=x1-84;g+=RC(x0,y,w,hd,1)+LN(`M${xd} ${y}V${y+hd}`,.8)+TX(x0+22,y+23,'DOCUMENT N° :',10,'#111','start')+TX(x0+122,y+24,esc(D.doc),15,'#111','start','700')+TX((xd+x1)/2,y+23,'1 / '+L.nF,11);
  y+=hd+16;['CE DOCUMENT EST NOTRE PROPRIÉTÉ. IL EST REMIS À TITRE CONFIDENTIEL.','IL NE DOIT PAS ÊTRE REPRODUIT OU COMMUNIQUÉ À DES TIERS SANS NOTRE AUTORISATION ÉCRITE.'].forEach((t,i)=>{g+=TX(x0+w/2,y+i*11,t,6,'#111')});
- return g+RC(x0+w/2-90,y+18,180,12,.6)+TX(x0+w/2,y+27,'Document réalisé avec Armoire Designer',6,'#111')}
+ return g+RC(x0+w/2-90,y+18,180,12,.6)+TX(x0+w/2,y+27,'Document réalisé avec Armoire Designer v'+APP_VER,6,'#111')}
 // Liste des folios : deux tableaux N° / désignation / indices de modification
 function listeSvg(L,k){const rev=(S.proj||{}).rev||'A',per=2*LROWS,ents=L.pages.map((p,i)=>[i+1,pageTitle(L,i)]).slice(k*per,(k+1)*per);let g='';
  [0,1].forEach(side=>{const x0=side?FW/2+10:30,w=FW/2-42,c=[x0,x0+50,x0+w-9*13,x0+w],yT=32,hh=30,rh=(FCY1-12-yT-hh)/LROWS,yE=yT+hh+LROWS*rh;
@@ -1992,7 +1994,7 @@ const HELP=[
 ['keys','13. Raccourcis clavier et souris','<table class="rt"><tr><td>Suppr</td><td>Supprimer la sélection (appareil, câble, goulotte, élément de porte)</td></tr><tr><td>Ctrl+Z / Ctrl+Y</td><td>Annuler / rétablir</td></tr><tr><td>Ctrl+C / V / D</td><td>Copier / coller / dupliquer</td></tr><tr><td>Ctrl+A</td><td>Tout sélectionner</td></tr><tr><td>Maj+clic</td><td>Ajouter à la sélection</td></tr><tr><td>Ctrl+molette</td><td>Zoom</td></tr><tr><td>Clic sur le fond + glisser</td><td>Cadre de sélection</td></tr><tr><td>Survol d’une borne</td><td>Chemin complet des câbles de cette borne</td></tr></table>'],
 ['tips','14. Méthode conseillée et limites','<ol><li>Taille du coffret → 2. appareils sur les rails → 3. goulottes → 4. câblage → 5. éléments de porte et câblage porte ouverte → 6. contrôles, calcul des câbles, thermique → 7. schéma, repères/potentiels → 8. exports.</li></ol><p><b>À savoir :</b> les cotes et références du catalogue sont indicatives (certaines sont marquées « à vérifier ») : contrôlez-les sur la fiche constructeur avant fabrication. Les pertes thermiques sont des valeurs typiques modifiables. Les calculs de sections, de chute de tension, de remplissage des goulottes et de thermique donnent un <b>ordre de grandeur</b> et ne remplacent pas une étude validée par une personne compétente.</p>']
 ];
-function showHelp(anchor){modal('📘 Procédure pas à pas — Armoire Designer',`<div class="hp"><div class="hp-toc">${HELP.map(h=>`<a href="#" data-a="${h[0]}">${h[1]}</a>`).join('')}</div><div class="hp-body">${HELP.map(h=>`<section id="hp_${h[0]}"><h3>${h[1]}</h3>${h[2]}</section>`).join('')}</div></div>`,[{t:'Charger un exemple guidé',f:()=>{setTimeout(loadExample,50)}},{t:'Fermer',p:1,f:()=>{}}],bg=>{
+function showHelp(anchor){modal('📘 Procédure pas à pas — Armoire Designer v'+APP_VER,`<div class="hp"><div class="hp-toc">${HELP.map(h=>`<a href="#" data-a="${h[0]}">${h[1]}</a>`).join('')}</div><div class="hp-body">${HELP.map(h=>`<section id="hp_${h[0]}"><h3>${h[1]}</h3>${h[2]}</section>`).join('')}</div></div>`,[{t:'Charger un exemple guidé',f:()=>{setTimeout(loadExample,50)}},{t:'Fermer',p:1,f:()=>{}}],bg=>{
   bg.querySelectorAll('.hp-toc a').forEach(a=>a.onclick=e=>{e.preventDefault();const t=bg.querySelector('#hp_'+a.dataset.a);if(t)t.scrollIntoView({block:'start',behavior:'smooth'})});
   if(anchor){const t=bg.querySelector('#hp_'+anchor);if(t)t.scrollIntoView({block:'start'})}});try{localStorage.setItem('armoireHelpSeen','1')}catch(e){}}
 function loadExample(){if(!confirm('Charger le projet d’exemple ? Le projet affiché sera remplacé (enregistrez-le avant si besoin).'))return;
