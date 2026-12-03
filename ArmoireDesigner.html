@@ -209,7 +209,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:3px 4px;border-bottom:1p
 <div id="status">Glissez un équipement du catalogue vers un rail DIN. Suppr = supprimer · Ctrl+D = dupliquer · Ctrl+molette = zoom · bouton « Câblage » pour relier les bornes</div>
 
 <script>
-const APP_VER='1.0.8';
+const APP_VER='1.0.9';
 try{document.getElementById('appver').textContent='v'+APP_VER;document.title='Armoire Designer v'+APP_VER}catch(e){}
 // ---------- CATALOGUE (cotes indicatives en mm : à vérifier sur fiche constructeur) ----------
 const GVR=[['01','0,10–0,16',''],['02','0,16–0,25',''],['03','0,25–0,40',''],['04','0,40–0,63',''],['05','0,63–1',''],['06','1–1,6',''],['07','1,6–2,5',''],['08','2,5–4','1,5'],['10','4–6,3','2,2'],['14','6–10','4'],['16','9–14','5,5'],['20','13–18','7,5'],['21','17–23','9'],['22','20–25','11'],['32','24–32','15']];
@@ -1818,7 +1818,7 @@ $('doorbtns').querySelectorAll('button').forEach(b=>b.onclick=()=>addDoor(b.data
 
 try{const l=JSON.parse(localStorage.getItem('armoire'));if(l&&l.enc)S=migS(l)}catch(e){}
 regLib();if(!S.cabs){S.cabs=[{name:'Coffret 1'}];S.cur=0}adoptCustom(S);
-S.devs=S.devs.filter(d=>ALL[d.ref]);S.wires=(S.wires||[]).filter(w=>S.devs.some(d=>d.id===w.a.dev)&&S.devs.some(d=>d.id===w.b.dev));ensureDucts();sync();renderPal();fit();loadImgs();histReset();updHist();
+S.devs=S.devs.filter(d=>ALL[d.ref]);{const ex=new Set(S.devs.concat(S.door||[]).map(d=>d.id));S.wires=(S.wires||[]).filter(w=>ex.has(w.a.dev)&&ex.has(w.b.dev))}ensureDucts();sync();renderPal();fit();loadImgs();histReset();updHist();
 // ====== MODULE PRO : calculs, thermique, chiffrage, fabrication, sauvegardes, liaisons ======
 const RHO=0.0225;
 const SN=[[10,1.5],[16,2.5],[25,4],[32,6],[40,10],[63,16],[80,25],[100,35],[125,50],[160,70],[200,95],[1e9,120]];
