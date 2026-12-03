@@ -263,11 +263,32 @@ add(G7,{ref:'6ES7155-6MU00-0CN0',name:'IM 155-6MF HF',desc:'Interface PROFINET H
 const GSI='Siemens · SITOP – alimentations 24 V DC';
 [['6EP1332-2BA20','PSU100S 24 V DC 2,5 A',36,'230 VAC → 24 VDC · 2,5 A'],['6EP1333-2BA20','PSU100S 24 V DC 5 A',50,'230 VAC → 24 VDC · 5 A'],['6EP1334-2BA20','PSU100S 24 V DC 10 A',70,'230 VAC → 24 VDC · 10 A']].forEach(([r,n,w,d])=>add(GSI,{ref:r,name:n,desc:d,w,h:125,d:125,kind:'psu',ph:'24V',brand:'Siemens'}));
 [['6EP3434-8SB00-0AY0','PSU8200 24 V DC 10 A',70,'3×400 VAC → 24 VDC · 10 A'],['6EP3436-8SB00-0AY0','PSU8200 24 V DC 20 A',90,'3×400 VAC → 24 VDC · 20 A'],['6EP3437-8SB00-0AY0','PSU8200 24 V DC 40 A',120,'3×400 VAC → 24 VDC · 40 A']].forEach(([r,n,w,d])=>add(GSI,{ref:r,name:n,desc:d,w,h:125,d:125,kind:'psu',in3:true,ph:'24V',brand:'Siemens'}));
+const GPC='Passe-cloisons · câbles extérieurs (moteurs, arrivées, commande, instrumentation)';
+const PCE=(ref,name,gl,cab,use,cores,desc)=>add(GPC,{kind:'gl',ref,name,desc:desc||('Presse-étoupe M'+gl+' · câble '+cab),gl,cab,use,cores,w:Math.max(gl+10,cores.length*6+4),h:30,d:0,ph:use==='net'?'Réseau':'',tagp:'C',brand:'Générique'});
+PCE('PCE-M20-4G1,5','Départ moteur 4G1,5',20,'4G1,5','mot',['U','V','W','PE'],'Presse-étoupe M20 · câble moteur 4G1,5 (≤ 4 kW)');
+PCE('PCE-M25-4G2,5','Départ moteur 4G2,5',25,'4G2,5','mot',['U','V','W','PE'],'Presse-étoupe M25 · câble moteur 4G2,5 (≤ 7,5 kW)');
+PCE('PCE-M32-4G6','Départ moteur 4G6',32,'4G6','mot',['U','V','W','PE'],'Presse-étoupe M32 · câble moteur 4G6 (≤ 15 kW)');
+PCE('PCE-M25-3G2,5','Arrivée monophasée 3G2,5',25,'3G2,5','arr',['L','N','PE'],'Presse-étoupe M25 · câble d’arrivée 3G2,5');
+PCE('PCE-M32-5G10','Arrivée triphasée 5G10',32,'5G10','arr',['L1','L2','L3','N','PE'],'Presse-étoupe M32 · câble d’arrivée 5G10');
+PCE('PCE-M40-5G16','Arrivée triphasée 5G16',40,'5G16','arr',['L1','L2','L3','N','PE'],'Presse-étoupe M40 · câble d’arrivée 5G16');
+PCE('PCE-M20-7G1','Câble de commande 7G1',20,'7G1','cmd',['1','2','3','4','5','6','PE'],'Presse-étoupe M20 · câble de commande 7G1 (sortie vers le terrain)');
+PCE('PCE-M25-12G1','Câble de commande 12G1',25,'12G1','cmd',['1','2','3','4','5','6','7','8','9','10','11','PE'],'Presse-étoupe M25 · câble de commande 12G1');
+PCE('PCE-M20-3G1,5-24V','Câble alim. capteurs 24 V 3G1,5',20,'3G1,5','cmd',['24V','0V','PE'],'Presse-étoupe M20 · alimentation 24 V terrain');
+PCE('PCE-M16-1P','Câble instrumentation 1 paire blindée',16,'1×2×0,75 blindé','ins',['I+','I−','Bl'],'Presse-étoupe CEM M16 · 4-20 mA (paire rouge/blanc)');
+PCE('PCE-M20-2P','Câble instrumentation 2 paires blindées',20,'2×2×0,75 blindé','ins',['I1+','I1−','I2+','I2−','Bl'],'Presse-étoupe CEM M20 · 2 × 4-20 mA');
+PCE('PCE-M20-NET','Câble PROFINET',20,'PROFINET 4 fils','net',['RJ45'],'Passe-câble M20 · câble réseau industriel');
 const GTB='Phoenix Contact · Borniers sur rail DIN';
 add(GTB,{ref:'3214666',name:'PTTBS 1,5/S/U-OG/O-GN',desc:'Bloc de jonction à 2 niveaux · 1,5 mm² · 16 A · 500 V · Push-in',w:3.5,h:70,d:45,kind:'tb',lv:2,var:'og',ph:'',brand:'Phoenix Contact'});
 add(GTB,{ref:'3210405',name:'PTTBS 2,5-MTB/TGB',desc:'Bloc de jonction de sectionnement à 2 niveaux · fusible + couteau · 2,5 mm² · Push-in',w:5.2,h:70,d:45,kind:'tb',lv:2,var:'mtb',ph:'',brand:'Phoenix Contact'});
 add(GTB,{ref:'3208100',name:'PT 2,5',desc:'Bloc de jonction simple · 2,5 mm² · 24 A · 800 V · Push-in',w:5.2,h:52,d:45,kind:'tb',lv:1,var:'pt',ph:'',brand:'Phoenix Contact'});
 add(GTB,({kind:'custom',ref:'REP-4P-125',name:'Répartiteur tétrapolaire 125 A',desc:'Bloc de distribution 4 pôles · 1 arrivée / 20 départs (6×L1, 6×L2, 6×L3, 2×N) · 125 A',w:110,h:80,d:60,color:'#7b8794',tagp:'RD',ph:'3~',brand:'Générique',top:{n:4,labels:['L1','L2','L3','N']},bot:{n:20,labels:[...Array(6).fill('L1'),...Array(6).fill('L2'),...Array(6).fill('L3'),'N','N']}}));
+const REP=(ref,name,desc,w,h,color,ph,top,bot)=>add(GTB,{kind:'custom',ref,name,desc,w,h,d:50,color,tagp:'RD',ph,brand:'Générique',top:{n:top.length,labels:top},bot:{n:bot.length,labels:bot}});
+REP('REP-2P-100','Répartiteur bipolaire 100 A (Ph + N)','Bloc de distribution 2 pôles · 1 arrivée / 14 départs (7×L, 7×N) · 100 A',60,70,'#7b8794','1~',['L','N'],[...Array(7).fill('L'),...Array(7).fill('N')]);
+REP('REP-1P-N-100','Répartiteur unipolaire N 100 A','Bloc de distribution neutre · 1 arrivée / 12 départs · 100 A',40,60,'#2f6fd1','1~',['N'],Array(12).fill('N'));
+REP('REP-1P-PE-100','Barrette de terre PE','Bloc de distribution PE · 1 arrivée / 12 départs · 100 A',40,60,'#2f9e44','',['PE'],Array(12).fill('PE'));
+REP('REP-24V-12','Répartiteur 24 V DC – 12 départs','Bloc de potentiel +24 V · 1 arrivée / 12 départs · 2,5 mm² · 40 A',36,45,'#1c4e9c','24V',['24V'],Array(12).fill('24V'));
+REP('REP-0V-12','Répartiteur 0 V – 12 départs','Bloc de potentiel 0 V · 1 arrivée / 12 départs · 2,5 mm² · 40 A',36,45,'#e9ecef','24V',['0V'],Array(12).fill('0V'));
+REP('REP-24V0V-2x8','Répartiteur 24 V / 0 V – 2×8 départs','Bloc de potentiel double · arrivées 24 V et 0 V / 8 départs chacun · 40 A',56,50,'#5c6f8a','24V',['24V','0V'],[...Array(8).fill('24V'),...Array(8).fill('0V')]);
 add(GTB,{ref:'3212120',name:'PT 10',desc:'Bloc de jonction simple · 10 mm² · 57 A · 1000 V · Push-in',w:10.2,h:52,d:45,kind:'tb',lv:1,var:'pt',ph:'',brand:'Phoenix Contact'});
 const G3D='Schneider · Acti9 iC60N courbe D – départs moteurs (mono / tri)';
 [[2,'1~ (Ph+N)'],[3,'3~'],[4,'3~+N']].forEach(([p,ph])=>[6,10,16,20].forEach(a=>add(G3D,{ref:'A9F75'+p+String(a).padStart(2,'0'),name:'iC60N '+p+'P courbe D',desc:a+' A · '+p+' pôles · '+(p===2?'monophasé':'triphasé'),w:9*p,h:90,d:73,kind:'ic60',poles:p,ph,brand:'Schneider'})));
@@ -322,6 +343,7 @@ function qr(x,y,sz,seed){const n=11,c=sz/n;let a=7;for(const ch of seed)a=(a*31+
 
 function drawDev(dv){
  const it=ALL[dv.ref],{x,y}=dv,w=it.w,h=it.h,d=it.d,k=it.kind,T=terms(dv);
+ if(k==='gl')return `<g class="dev${dv.bad?' bad':''}${(sel===dv.id||ms.has(dv.id))?' sel':''}" data-id="${dv.id}">${glDraw(dv,it,T)}</g>`;
  let ex='',f='#444',t='#666',s='#222';
  if(k==='gv2'||k==='gv2p'){
   f='#34383d';t='#555b62';s='#1f2225';const cx=x+w/2;
@@ -471,8 +493,30 @@ function drawDev(dv){
  return `<g class="dev${bad}${sl}" data-id="${dv.id}">${body(x,y,w,h,d,f,t,s,ex)}${lab}${badge}</g>`;
 }
 
+// passe-cloison : conducteurs en éventail, presse-étoupe dans la paroi, câble qui sort de l'armoire
+function glDraw(dv,it,T){const e=S.enc,up=dv.side==='h',x=dv.x,w=it.w,cx=x+w/2,gw=it.gl*.62,wall=up?M/2:e.h-M/2,ins=up?M+1:e.h-M-1,out=up?-20:e.h+20;
+ const col={mot:'#2b2f34',arr:'#15171a',cmd:'#3a4048',ins:'#1f5f99',net:'#0e7f7e'}[it.use]||'#333';
+ let g=`<rect x="${x}" y="${Math.min(dv.y,ins)-1}" width="${w}" height="${Math.abs(ins-(up?dv.y+it.h:dv.y))+2}" fill="#000" fill-opacity="0"/>`;
+ T.forEach((t,i)=>{const cc=it.use==='net'?WT['Réseau PROFINET']:WT[autoType(t.label)]||['#8b4a2b','#15171a','#a7adb3','#6b7280'][i%4];
+  g+=`<path d="M${t.x} ${t.y}C${t.x} ${(t.y+ins)/2} ${cx+(t.x-cx)*.3} ${ins} ${cx+(t.x-cx)*.3} ${ins+(up?-3:3)}" stroke="${cc}" stroke-width="1.5" fill="none"/>`});
+ g+=`<rect x="${cx-gw/2}" y="${Math.min(ins,out)}" width="${gw}" height="${Math.abs(out-ins)}" rx="${gw/3}" fill="${col}"/>`
+  +`<path d="M${cx-it.gl/2} ${wall}l${it.gl/4} -${it.gl*.43}h${it.gl/2}l${it.gl/4} ${it.gl*.43}l-${it.gl/4} ${it.gl*.43}h-${it.gl/2}z" fill="#b9bfc5" stroke="#6b737b" stroke-width=".8"/>`
+  +`<circle cx="${cx}" cy="${wall}" r="${gw/2+1.2}" fill="#8d949b" stroke="#596068" stroke-width=".6"/><circle cx="${cx}" cy="${wall}" r="${gw/2-.6}" fill="${col}"/>`
+  +txt(cx,up?out-4:out+9,(dv.tag?dv.tag+' · ':'')+(dv.cab||it.cab),6.5,'#ffdf6e')+(dv.dest?txt(cx,up?out-12:out+17,esc(dv.dest),5.2,'#aab4bf'):'');
+ return g}
 // ---------- CÂBLAGE ----------
-const WT={'L1 (marron)':'#8b4a2b','L2 (noir)':'#15171a','L3 (gris)':'#a7adb3','N (bleu)':'#2f7de1','PE (vert/jaune)':'#2f9e44','24V+ (rouge)':'#e03131','0V (bleu foncé)':'#1c4e9c','Signal (violet)':'#9b59b6','Réseau PROFINET':'#0ea5a4'};
+const WT={'L1 (marron)':'#8b4a2b','L2 (noir)':'#15171a','L3 (gris)':'#a7adb3','N (bleu)':'#2f7de1','PE (vert/jaune)':'#2f9e44','24V (bleu foncé)':'#1c4e9c','0V (blanc)':'#f1f3f5','Signal (violet)':'#9b59b6','Instru 4-20 mA + (rouge)':'#e03131','Instru 0 V − (blanc)':'#f1f3f5','Réseau PROFINET':'#0ea5a4'};
+// anciens noms de types de câbles (projets enregistrés avant la 1.0.7)
+const WT_OLD={'24V+ (rouge)':'24V (bleu foncé)','0V (bleu foncé)':'0V (blanc)','Signal':'Signal (violet)'};
+function migS(P){if(!P)return P;const f=L=>(L||[]).forEach(w=>{if(WT_OLD[w.type])w.type=WT_OLD[w.type]});f(P.wires);(P.cabs||[]).forEach(c=>f(c.wires));return P}
+// type de câble déduit d'une borne (répartiteurs, alimentations, E/S, départs moteur…)
+function autoType(l){l=String(l==null?'':l);
+ if(/^(DI|DQ|DO)\d+$/.test(l))return 'Signal (violet)';if(/^(AI|AQ)\d+$/.test(l))return 'Instru 4-20 mA + (rouge)';
+ if(/^(24V|\+24V?|L\+|\+)$/.test(l))return '24V (bleu foncé)';if(/^(0V|M|−|-)$/.test(l))return '0V (blanc)';
+ if(/^[IS]\d*[+−-]$/.test(l))return /[−-]$/.test(l)?'Instru 0 V − (blanc)':'Instru 4-20 mA + (rouge)';
+ if(l==='N')return 'N (bleu)';if(l==='PE')return 'PE (vert/jaune)';
+ if(/(^|\/)L1$|^U1?$/.test(l))return 'L1 (marron)';if(/(^|\/)L2$|^V1?$/.test(l))return 'L2 (noir)';if(/(^|\/)L3$|^W1?$/.test(l))return 'L3 (gris)';
+ return ''}
 function delDev(id){S.devs=S.devs.filter(d=>d.id!==id);S.wires=S.wires.filter(w=>w.a.dev!==id&&w.b.dev!==id)}
 function chOf(it){return it.kind==='io'?((it.name.match(/(\d+)x/)||it.name.match(/^(\d+)(?:DI|DO)/)||[0,0])[1]|0):0}
 function chPre(it){return (it.name.match(/(DI|DQ|DO|AI|AQ)/)||[0,'C'])[1]}
@@ -490,6 +534,8 @@ function terms(dv){const it=ALL[dv.ref],x=dv.x,y=dv.y,w=it.w,h=it.h,k=it.kind,T=
   const cs=it.ctl,per=it.per,y0=y+Math.round(h*.5),gy=Math.min(9,h*.4/Math.ceil(cs.length/per));
   cs.forEach((l,i)=>T.push({id:'c'+i,x:x+w*(.1+.8*((i%per)+.5)/per),y:y0+Math.floor(i/per)*gy,dir:1,label:l,r:Math.min(2.2,w*.8/per*.3)}));
   (it.nets||[]).forEach((l,i)=>T.push({id:'p'+i,x:x+w*(it.nets.length===1?.5:.3+.4*i),y:y+h*.46,dir:1,label:l,net:true,r:2.4}))}
+ else if(k==='gl'){const up=dv.side==='h',n=it.cores.length,st=w/n,r=Math.min(2.4,st*.36);
+  it.cores.forEach((l,i)=>T.push(it.use==='net'?{id:'p0',x:x+w/2,y:up?y+h-5:y+5,dir:up?1:-1,label:'P1',net:true,r:2.4}:{id:'t'+i,x:x+st*(i+.5),y:up?y+h-4:y+4,dir:up?1:-1,label:l,r}))}
  else if(k==='dr'){dLabs(it.dt).forEach(q=>T.push({id:q[0],x,y,dir:1,label:q[1],net:q[3]?true:undefined}))}
  else if(k==='cpu'){const mh=Math.round(h*.6),cx0=w<40?x+w*.6:x+w*.3,y1=y+mh+16,y2=y+mh+26;
   T.push({id:'t0',x:cx0-2.7,y:y1,dir:-1,label:'L+',r:1.8},{id:'t1',x:cx0+2.7,y:y1,dir:-1,label:'M',r:1.8},{id:'b0',x:cx0-2.7,y:y2,dir:1,label:'L+',r:1.8},{id:'b1',x:cx0+2.7,y:y2,dir:1,label:'M',r:1.8});
@@ -650,6 +696,7 @@ function drawWires(){let s='';const RT=computeRoutes();ROUTES=RT;HID=computeHidd
   let lab='';if(w.label){const L=r.parts.filter(p=>Math.abs(p.y1-p.y2)<.01).sort((a,b)=>Math.abs(b.x2-b.x1)-Math.abs(a.x2-a.x1))[0];
    if(L)lab=`<text class="${L.inside?'induct':''}" x="${(L.x1+L.x2)/2}" y="${L.y1-3}" font-size="7" fill="#111" text-anchor="middle" font-family="Segoe UI,Arial">${w.label}</text>`}
   s+=`<g class="wg${hid&&!sl?' hid':''}${showD?' dshow':''}${sl?' hot':''}" data-wid="${w.id}"><path d="${all}" class="wire glow" stroke="#ffe066" stroke-width="7"/>`
+   +(fr&&/^#[ef]/i.test(c)?`<path d="${fr}" class="wire" stroke="#5b6168" stroke-width="3.6"/>`:'')+(du&&/^#[ef]/i.test(c)?`<path d="${du}" class="wire induct" stroke="#5b6168" stroke-width="3.6"/>`:'')
    +(fr?`<path d="${fr}" class="wire" stroke="${c}" stroke-width="2.4"/>`+(pe?`<path d="${fr}" class="wire" stroke="#ffd43b" stroke-width="2.4" stroke-dasharray="5 5"/>`:''):'')
    +(du?`<path d="${du}" class="wire induct" stroke="${c}" stroke-width="2.4"/>`+(pe?`<path d="${du}" class="wire induct" stroke="#ffd43b" stroke-width="2.4" stroke-dasharray="5 5"/>`:''):'')
    +(vis?`<path d="${vis}" class="whit" data-wid="${w.id}"/>`:'')+lab+`</g>`});
@@ -692,8 +739,7 @@ function termClick(did,tid){const same=(p,q)=>p.dev===q.dev&&p.t===q.t,cur={dev:
  if(!!ta.net!==!!tb.net){msg('Un port réseau RJ45 ne se relie qu\u2019à un autre port réseau.');render();return}
  let type=$('wtype').value;
  if(ta.net)type=NET;else if(type===NET){msg('Le câble PROFINET ne relie que deux ports RJ45 : choisissez un autre type de câble.');render();return}
- else if(ta.label&&/^(DI|DQ|DO|AI|AQ)\d+$/.test(ta.label+''))type='Signal (violet)';
- else if(/^(DI|DQ|DO|AI|AQ)\d+$/.test(tb.label+''))type='Signal (violet)';
+ else{const io=q=>/^(DI|DQ|DO|AI|AQ)\d+$/.test(q.label+''),ins=[ta,tb].map(q=>autoType(q.label)).find(t=>/^Instru/.test(t)),au=ins||(io(ta)?autoType(ta.label):io(tb)?autoType(tb.label):'')||autoType(ta.label)||autoType(tb.label);if(au)type=au}
  if(S.wires.some(w=>(same(w.a,p)&&same(w.b,cur))||(same(w.a,cur)&&same(w.b,p)))){render();return}
  const id=S.uid++;S.wires.push({id,a:p,b:cur,type,label:''});selW=id;sel=null;selD=null;selDoor=null;render()}
 function wireList(){if(!S.wires.length)return;
@@ -715,16 +761,16 @@ const spOf=n=>n>6?12:SP;
 // Bornes dans le schéma : les éléments de porte ont toutes leurs bornes en bas en 3D ;
 // dans le schéma l'entrée (13, 11, 21, X1, 1/L1…) est en haut et la sortie (14, 12, 22, X2, 2/T1…) en bas.
 const DRTOP=/^(1\/L1|3\/L2|5\/L3|11|13|21|X1|\+24V)$/;
-function sT(d){const T=terms(d);return ALL[d.ref].kind==='dr'?T.map(t=>({...t,dir:DRTOP.test(t.label)?-1:1})):T}
+function sT(d){const T=terms(d);if(ALL[d.ref].kind==='gl')return T.map(t=>({...t,dir:-1}));return ALL[d.ref].kind==='dr'?T.map(t=>({...t,dir:DRTOP.test(t.label)?-1:1})):T}
 const sgap=d=>ALL[d.ref].kind==='tb'?30:SGAP;
 function symW(d){const T=sT(d);const a=T.filter(t=>t.dir<0).length,b=T.filter(t=>t.dir>0).length;return Math.max(ALL[d.ref].kind==='tb'?44:88,a*spOf(a)+20,b*spOf(b)+20)}
 const folT=f=>((O().folT||[])[f]||'');
 const cut=(t,n)=>t.length>n?t.slice(0,Math.max(1,n-1))+'…':t;
 function schObj(id){return S.devs.find(d=>d.id===id)||dItem(id)}
 // Groupes naturels : un par rail (ordre de l'implantation), puis les éléments de porte
-function schRows(){const rl=rails(),rows=rl.map(()=>[]);
- S.devs.forEach(d=>{const cy=d.y+ALL[d.ref].h/2;let bi=0;rl.forEach((r,i)=>{if(Math.abs(r-cy)<Math.abs(rl[bi]-cy))bi=i});rows[bi].push(d)});
- const dr=schDevs().filter(d=>d.door);return rows.filter(r=>r.length).concat(dr.length?[dr]:[]).map(r=>r.sort((a,b)=>a.x-b.x))}
+function schRows(ex){const rl=rails(),rows=rl.map(()=>[]);
+ const gl=[];S.devs.forEach(d=>{if(ex&&ex.has(d.id))return;if(ALL[d.ref].kind==='gl'){gl.push(d);return}const cy=d.y+ALL[d.ref].h/2;let bi=0;rl.forEach((r,i)=>{if(Math.abs(r-cy)<Math.abs(rl[bi]-cy))bi=i});rows[bi].push(d)});
+ const dr=schDevs().filter(d=>d.door);return rows.filter(r=>r.length).concat(gl.length?[gl]:[],dr.length?[dr]:[]).map(r=>r.sort((a,b)=>a.x-b.x))}
 // Place les équipements d'un folio : positions libres (d.sp) puis lignes automatiques qui les contournent
 function schLay(items,pos,f){const X0=FX0+24,X1=FX1-24,R=[];let x=X0,y=FY0,pri=null,bot=FY0,right=X0;
  const add=(d,P)=>{if(pos)pos[d.id]={...P,h:SHT,f};R.push(P);bot=Math.max(bot,P.y+SHT);right=Math.max(right,P.x+P.w)};
@@ -736,17 +782,22 @@ function schLay(items,pos,f){const X0=FX0+24,X1=FX1-24,R=[];let x=X0,y=FY0,pri=n
   add(o.d,{x,y,w});x+=w+sgap(o.d)});
  return {bot,right}}
 function layoutSch(){
- const rows=schRows(),man=[],auto=[];
+ const PL=plcPlan(),rows=schRows(PL.ids),man=[],auto=[];
  rows.forEach((r,ri)=>r.forEach(d=>{const o={d,ri};if(d.fol>0)(man[d.fol-1]=man[d.fol-1]||[]).push(o);else auto.push(o)}));
  const fols=[];for(let i=0;i<man.length;i++)fols.push(man[i]||[]);
  // équipements sans folio choisi : à la suite, 2 lignes par folio A4
  let cur=[];auto.forEach(o=>{if(cur.length&&schLay(cur.concat(o)).bot>FCAP){fols.push(cur);cur=[]}cur.push(o)});if(cur.length)fols.push(cur);
- const nF=Math.max(1,fols.length,O().folN|0),pos={},sc=[],top=FY0-82;
- for(let f=0;f<nF;f++){const r=schLay(fols[f]||[],pos,f);sc[f]=Math.min(1,(FH-112-top)/Math.max(1,r.bot+112-top),(FX1-FX0)/Math.max(1,r.right+14-FX0))}
- return {pos,nF,W:FW,H:FH,sc,top};
+ const nN=Math.max(PL.pages.length?0:1,fols.length,O().folN|0),pos={},sc=[],top=FY0-82,plc=[],chF={};
+ for(let f=0;f<nN;f++){const r=schLay(fols[f]||[],pos,f);sc[f]=Math.min(1,(FH-112-top)/Math.max(1,r.bot+112-top),(FX1-FX0)/Math.max(1,r.right+14-FX0))}
+ // folios automate à la suite : configuration de chaque station puis un folio par module (8 voies)
+ PL.pages.forEach((pg,i)=>{const f=nN+i;plc[f]=pg;sc[f]=1;
+  if(pg.type==='cfg')pg.st.devs.forEach(d=>{pos[d.id]={x:0,y:0,w:0,h:0,f,plc:true}});
+  else{const id=pg.m.dev.id;if(pg.ch0===0)pos[id]={x:0,y:0,w:0,h:0,f,plc:true};(chF[id]=chF[id]||[]).push([pg.ch0,pg.ch1,f])}});
+ const tf=e=>{const p=pos[e.dev];if(!p)return undefined;const c=chF[e.dev],j=/^c(\d+)$/.exec(e.t);if(c&&j){const r=c.find(q=>+j[1]>=q[0]&&+j[1]<=q[1]);if(r)return r[2]}return p.f};
+ return {pos,nF:nN+PL.pages.length,nN,W:FW,H:FH,sc,top,plc,tf};
 }
 // Fige la répartition actuelle (avant une modification manuelle) pour que rien ne bouge ailleurs
-function schFreeze(){const L=layoutSch();schDevs().forEach(d=>{const o=schObj(d.id);if(o&&!(o.fol>0)&&L.pos[d.id])o.fol=L.pos[d.id].f+1});if((O().folN|0)<L.nF)O().folN=L.nF}
+function schFreeze(){const L=layoutSch();schDevs().forEach(d=>{const o=schObj(d.id),p=L.pos[d.id];if(o&&!(o.fol>0)&&p&&!p.plc)o.fol=p.f+1});if((O().folN|0)<L.nN)O().folN=L.nN}
 function sterms(d,P){const T=sT(d);
  return T.map(t=>{const g=T.filter(q=>q.dir===t.dir),n=g.length,i=g.indexOf(t),sp=spOf(n);return {...t,x:P.x+(P.w-n*sp)/2+sp*(i+.5),y:t.dir<0?P.y:P.y+P.h}})}
 // Textes verticaux : toujours lisibles depuis la droite de la feuille (bas → haut), comme sur un folio normalisé
@@ -770,6 +821,16 @@ function symbol(d,P,T){
   s+=`<path stroke="#111" stroke-width="1" stroke-dasharray="3 2" fill="none" d="M${x1} ${my-2}H${x2}"/>`;
   if(k==='gv2'||k==='gv2p')s+=stxt(xs[n-1]+9,my+34,'I> θ',6,'#555','start');
   if(it.ref.startsWith('A9R'))s+=`<ellipse cx="${(xs[0]+xs[n-1])/2}" cy="${my+24}" rx="${(xs[n-1]-xs[0])/2+13}" ry="7" ${st}/>`+stxt((xs[0]+xs[n-1])/2,my+44,'Δn 30 mA',6,'#555');
+ }else if(k==='gl'){
+  // câble extérieur : conducteurs → gaine (repère du câble) → récepteur terrain
+  const xs=T.map(t=>t.x),x0=Math.min(...xs),x1=Math.max(...xs),cx=(x0+x1)/2,yc=P.y+34,yd=P.y+66,o=schObj(d.id)||d;
+  xs.forEach(x=>{s+=`<path ${st} d="M${x} ${P.y}V${yd}"/>`});
+  s+=`<ellipse cx="${cx}" cy="${yc}" rx="${(x1-x0)/2+9}" ry="5" ${st}/>`+stxt(x1+12,yc+3,esc(o.cab||it.cab),7,'#111','start','600')+stxt(x1+12,yc+12,'M'+it.gl,6,'#555','start');
+  if(it.use==='mot'){const ph=T.filter(t=>t.label!=='PE');ph.forEach(t=>{s+=`<path ${st} d="M${t.x} ${yd}L${cx} ${yd+14}"/>`});
+   s+=`<circle cx="${cx}" cy="${yd+30}" r="16" fill="#fff" stroke="#111" stroke-width="1.3"/>`+stxt(cx,yd+29,'M',11,'#111','middle','600')+stxt(cx,yd+40,'3~',7,'#111');
+   const pe=T.find(t=>t.label==='PE');if(pe)s+=`<path ${st} d="M${pe.x} ${yd}V${yd+22}M${pe.x-6} ${yd+22}H${pe.x+6}M${pe.x-4} ${yd+25}H${pe.x+4}M${pe.x-2} ${yd+28}H${pe.x+2}"/>`}
+  else if(it.use==='arr'){s+=`<path ${st} d="M${x0-4} ${yd}H${x1+4}"/><path d="M${cx} ${yd+34}V${yd+4}M${cx-5} ${yd+12}L${cx} ${yd+4}L${cx+5} ${yd+12}" stroke="#111" stroke-width="1.3" fill="none"/>`+stxt(cx,yd+46,'Réseau',7,'#555')}
+  else{s+=`<rect x="${x0-10}" y="${yd}" width="${x1-x0+20}" height="34" fill="#fff" stroke="#111" stroke-width="1" stroke-dasharray="6 2 1 2"/>`+stxt(cx,yd+15,it.use==='ins'?'Capteur / transmetteur':it.use==='net'?'Réseau terrain':'Terrain',6.5,'#555')+stxt(cx,yd+26,esc(cut(o.dest||'',Math.floor((x1-x0+16)/3.4))),6.5,'#111')}
  }else if(k==='dr'&&ds==='pl'){
   // voyant : cercle barré entre X1 (haut) et X2 (bas)
   const x=T.find(t=>t.dir<0).x;
@@ -815,20 +876,21 @@ function folFrame(){const W=FW,H=FH,nc=8,nr=6,cw=(W-40)/nc,rh=(H-40)/nr;
  return g}
 function drawSch(){
  const L=layoutSch(),W=FW,H=FH,ST={};if(schF>=L.nF)schF=Math.max(0,L.nF-1);folNav(L.nF);
- const on=schDevs().filter(d=>L.pos[d.id]);on.forEach(d=>{ST[d.id]=sterms(d,L.pos[d.id])});
+ const on=schDevs().filter(d=>L.pos[d.id]&&!L.pos[d.id].plc),PG=L.plc[schF];on.forEach(d=>{ST[d.id]=sterms(d,L.pos[d.id])});
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W*zoom);svg.setAttribute('height',H*zoom);
  const s=L.sc[schF]||1,ox=FX0,oy=L.top;
  let g=`<style>.wire{fill:none;stroke-linejoin:round;stroke-linecap:round}</style>`+folFrame();
  if(!S.devs.length&&!(S.door||[]).length)g+=stxt(W/2,H/2,'Aucun équipement : ajoutez-en dans la vue 3D.',12,'#777');
- else if(!on.some(d=>L.pos[d.id].f===schF))g+=stxt(W/2,H/2-8,'Folio vide',14,'#999')+stxt(W/2,H/2+10,'Sélectionnez un équipement et choisissez ce folio, ou utilisez « Répartir les équipements » (panneau de droite).',8.5,'#999');
+ else if(!PG&&!on.some(d=>L.pos[d.id].f===schF))g+=stxt(W/2,H/2-8,'Folio vide',14,'#999')+stxt(W/2,H/2+10,'Sélectionnez un équipement et choisissez ce folio, ou utilisez « Répartir les équipements » (panneau de droite).',8.5,'#999');
+ if(PG)g+=plcFolio(L,PG);
  g+=`<g id="schc"${s<1?` transform="translate(${ox} ${oy}) scale(${s.toFixed(4)}) translate(${-ox} ${-oy})"`:''}>`;
  const SE=e=>{const T=ST[e.dev];return T&&T.find(t=>t.id===e.t)};
  on.filter(d=>L.pos[d.id].f===schF).forEach(d=>{g+=symbol(d,L.pos[d.id],ST[d.id])});
- S.wires.forEach((w,k)=>{const a=SE(w.a),b=SE(w.b);if(!a||!b)return;const fa=L.pos[w.a.dev]&&L.pos[w.a.dev].f,fb=L.pos[w.b.dev]&&L.pos[w.b.dev].f;if(fa===undefined||fb===undefined||(fa!==schF&&fb!==schF))return;const c=WT[w.type]||'#888';
-  if(fa!==fb){const here=fa===schF,m=here?a:b,o=here?w.b:w.a,fo=(here?fb:fa)+1,up=m.dir<0,ty=m.y+(up?-30:58),tx=m.x+2.5,tyy=ty+(up?-3:3);
+ S.wires.forEach((w,k)=>{const pa=L.pos[w.a.dev],pb=L.pos[w.b.dev];if(!pa||!pb||(pa.plc&&pb.plc))return;const fa=L.tf(w.a),fb=L.tf(w.b);if(fa!==schF&&fb!==schF)return;const c=WT[w.type]||'#888',a=SE(w.a),b=SE(w.b);
+  if(fa!==fb||pa.plc||pb.plc){const here=!pa.plc&&fa===schF;if(!here&&(pb.plc||fb!==schF))return;const m=here?a:b;if(!m)return;const o=here?w.b:w.a,fo=(here?fb:fa)+1,up=m.dir<0,ty=m.y+(up?-30:58),tx=m.x+2.5,tyy=ty+(up?-3:3);
    g+=`<path d="M${m.x} ${m.y}V${ty}" class="wire" stroke="#222" stroke-width="3.4"/><path d="M${m.x} ${m.y}V${ty}" class="wire" stroke="${c}" stroke-width="2"/>`
     +`<text transform="translate(${tx} ${tyy}) rotate(-90)" text-anchor="${up?'start':'end'}" font-size="6.5" fill="#111" font-family="Segoe UI,Arial" paint-order="stroke" stroke="#fdfdfb" stroke-width="3">→ F${fo} · ${esc(endLabel(o))}${w.label?' ('+esc(w.label)+')':''}</text>`;return}
-  const P=wpath(a,b,k);
+  if(!a||!b)return;const P=wpath(a,b,k);
   if(w.id===selW)g+=`<path d="${P.d}" class="wire" stroke="#ffcc00" stroke-width="7" opacity=".7"/>`;
   g+=`<path d="${P.d}" class="wire" stroke="#222" stroke-width="3.4"/><path d="${P.d}" class="wire" stroke="${c}" stroke-width="2"/>`;
   if(w.type.startsWith('PE'))g+=`<path d="${P.d}" class="wire" stroke="#ffd43b" stroke-width="2" stroke-dasharray="5 5"/>`;
@@ -836,7 +898,7 @@ function drawSch(){
  });
  on.filter(d=>L.pos[d.id].f===schF).forEach(d=>{const P=L.pos[d.id],it=ALL[d.ref];
   ST[d.id].forEach(t=>{g+=`<circle cx="${t.x}" cy="${t.y}" r="2.6" fill="#fff" stroke="#111" stroke-width="1"/>`+(ST[d.id].filter(q=>q.dir===t.dir).length>6?stxtV(t):stxt(t.x+5,t.dir<0?t.y-4:t.y+11,t.label,6.5,'#444','start'))});
-  g+=stxt(P.x+P.w/2,P.y+P.h+30,d.tag||'',11,'#b45309','middle','700')+stxt(P.x+P.w/2,P.y+P.h+41,it.ref,7.5,'#222')+stxt(P.x+P.w/2,P.y+P.h+50,esc(cut(it.desc||'',Math.floor((P.w+sgap(d)-10)/3.3))),6.5,'#666');
+  g+=stxt(P.x+P.w/2,P.y+P.h+30,d.tag||'',11,'#b45309','middle','700')+stxt(P.x+P.w/2,P.y+P.h+41,it.kind==='gl'?'Passe-cloison M'+it.gl:it.ref,7.5,'#222')+stxt(P.x+P.w/2,P.y+P.h+50,esc(cut((it.kind==='gl'&&(schObj(d.id)||{}).dest)||it.desc||'',Math.floor((P.w+sgap(d)-10)/3.3))),6.5,'#666');
  });
  // zones cliquables (sélection / déplacement) au-dessus du dessin, invisibles à l'impression
  on.filter(d=>L.pos[d.id].f===schF).forEach(d=>{const P=L.pos[d.id],me=!schOut&&d.id===schSel;
@@ -848,7 +910,7 @@ function drawSch(){
  g+='</g>';
  [...new Set(S.wires.map(w=>w.type))].forEach((t,i)=>{const lx=34+(i%4)*175,ly=H-92+Math.floor(i/4)*15;g+=`<rect x="${lx}" y="${ly}" width="22" height="5" fill="${WT[t]}" stroke="#222" stroke-width=".7"/>`+stxt(lx+28,ly+6,t,8,'#333','start')});
  // cartouche
- const tw=340,th=92,tx=W-20-tw,ty=H-20-th,P=S.proj||{},ft=folT(schF)||'Schéma de puissance et de câblage';
+ const tw=340,th=92,tx=W-20-tw,ty=H-20-th,P=S.proj||{},ft=folT(schF)||(PG?plcTitle(PG):'Schéma de puissance et de câblage');
  g+=`<rect x="${tx}" y="${ty}" width="${tw}" height="${th}" fill="#fff" stroke="#111" stroke-width="1"/><path d="M${tx} ${ty+22}H${tx+tw}M${tx} ${ty+42}H${tx+tw}M${tx+230} ${ty+42}V${ty+th}" stroke="#111" stroke-width=".7"/>`
   +stxt(tx+tw/2,ty+15,esc(P.name||('Schéma électrique – '+((S.cabs&&S.cabs[S.cur]&&S.cabs[S.cur].name)||S.enc.type))),10,'#111','middle','600')
   +stxt(tx+tw/2,ty+35,esc(ft),9.5,'#1f4e8c','middle','600')
@@ -865,6 +927,7 @@ function schTerm(ev,did,tid){ev.stopPropagation();ev.preventDefault();const sv=v
  try{termClick(did,tid)}finally{render=Rd;viewMode=sv}schSel=pend?did:null;render()}
 // Emplacement libre sur les rails de l'armoire pour un équipement ajouté depuis le schéma
 function freeSpot(it){const e=S.enc,x1=e.w-M-4-it.w;
+ if(it.kind==='gl'){const o=S.devs.filter(v=>ALL[v.ref].kind==='gl'&&v.side!=='h').map(v=>[v.x,v.x+ALL[v.ref].w]).sort((a,b)=>a[0]-b[0]);let x=M+4;for(const [a,b] of o){if(x+it.w+3<=a)break;x=Math.max(x,b+3)}return x<=e.w-M-2-it.w?{x,y:e.h-M-8}:null}
  for(const r of rails()){const occ=S.devs.filter(o=>Math.abs(o.y+ALL[o.ref].h/2-r)<12).map(o=>[o.x,o.x+ALL[o.ref].w]).sort((a,b)=>a[0]-b[0]);
   let x=RAIL_X+2;for(const [a,b] of occ){if(x+it.w<=a)break;x=Math.max(x,b)}if(x<=x1)return {x:Math.round(x),y:Math.round(r-it.h/2)}}
  return null}
@@ -876,6 +939,94 @@ function schPlace(ref,ev){const it=ALL[ref],sp=freeSpot(it);
  schSel=d.id;selW=null;
  toast(sp?`${d.tag} ajouté au folio ${schF+1} et placé dans l’armoire (rail ${rails().findIndex(r=>Math.abs(r-(d.y+it.h/2))<1)+1}).`:`${d.tag} ajouté au folio ${schF+1} — plus de place libre sur les rails : il est posé au centre de l’armoire, à déplacer en vue 3D.`);
  render()}
+// ---------- FOLIOS AUTOMATE (configuration de la station + un folio par module d'E/S, 8 voies par folio) ----------
+// Les CPU et modules d'une station ne sont pas dessinés dans les folios de puissance : ils ont leurs propres folios,
+// et les câbles qui les rejoignent se terminent par un renvoi « → F… » vers la voie concernée.
+function plcPlan(){const sts=stations(),ids=new Set(),pages=[];
+ sts.forEach(st=>{st.devs.forEach(d=>ids.add(d.id));pages.push({type:'cfg',st});
+  st.mods.forEach((m,k)=>{m.slot=st.devs.indexOf(m.dev);for(let c=0;c<m.nch;c+=8)pages.push({type:'io',st,m,ch0:c,ch1:Math.min(m.nch,c+8)-1})})});
+ return {sts,ids,pages}}
+function plcTitle(pg){if(pg.type==='cfg')return 'Station '+pg.st.id+' – Configuration automate';
+ const m=pg.m,n={DI:'Module d’entrées TOR',DQ:'Module de sorties TOR',AI:'Module d’entrées analogiques',AQ:'Module de sorties analogiques'}[m.type]||'Module';
+ return (m.dev.tag||m.it.name)+' – '+n+(m.nch>8?' (voies '+pg.ch0+'–'+pg.ch1+')':'')}
+function plcAddr(m,j){if(m.pts[j])return '%'+m.pts[j].a;const b=+String(m.base||'').replace(/\D/g,'');return m.base?'%'+m.base.replace(/\d+/,'')+(b+2*j):'—'}
+// liaisons d'une borne : [{e (autre extrémité), w}]
+function plcConn(dev,t){return S.wires.filter(w=>(w.a.dev===dev&&w.a.t===t)||(w.b.dev===dev&&w.b.t===t)).map(w=>({w,e:w.a.dev===dev&&w.a.t===t?w.b:w.a}))}
+const PARTNER={a:'b',b:'a',c0:'c1',c1:'c0',c2:'c3',c3:'c2',t3:'b3',b3:'t3',t0:'b0',b0:'t0',t1:'b1',b1:'t1'};
+function plcRef(L,e){const p=L.pos[e.dev];return p?'F'+(L.tf(e)+1):''}
+function plcFolio(L,pg){const W=FW,X0=FX0+14,X1=FX1-14;let g='';
+ const T=(x,y,t,sz,c,a,wt)=>stxt(x,y,t,sz,c||'#111',a,wt),ln=(d,c,wd,da)=>`<path d="${d}" stroke="${c||'#111'}" stroke-width="${wd||1.2}" fill="none"${da?` stroke-dasharray="${da}"`:''}/>`;
+ const cl=e=>esc(endLabel(e))+(plcRef(L,e)?' ('+plcRef(L,e)+')':'');
+ if(pg.type==='cfg'){const st=pg.st,ds=st.devs,cw0=118,cw=Math.min(78,(X1-X0-cw0-20)/Math.max(1,ds.length-1)),y0=96;
+  g+=T(X0,y0-16,'Station '+st.id+' · '+(st.cpu.tag||'')+' '+ALL[st.cpu.ref].name+' · '+(ds.length-1)+' module(s)',10,'#111','start','600');
+  let x=X0;const cols=ds.map((d,i)=>{const w=i?cw:cw0,c={d,x,w,it:ALL[d.ref],m:st.mods.find(m=>m.dev===d)};x+=w;return c});
+  const yb=y0+44,yt=yb+210,ye=yt+150;
+  cols.forEach((c,i)=>{const {d,it,m}=c,cx=c.x+c.w/2;
+   g+=`<rect x="${c.x}" y="${y0}" width="${c.w}" height="22" fill="#fff" stroke="#111"/><rect x="${c.x}" y="${y0+22}" width="${c.w}" height="22" fill="#fff" stroke="#111"/>`+T(cx,y0+15,i,9)+T(cx,y0+37,'-'+esc(d.tag||'?'),9,'#111','middle','600');
+   g+=`<rect x="${c.x+3}" y="${yb}" width="${c.w-6}" height="${yt-yb-14}" fill="#fff" stroke="#111"/>`+(it.band?`<rect x="${c.x+3}" y="${yb}" width="${c.w-6}" height="8" fill="${it.band}" stroke="#111" stroke-width=".6"/>`:'');
+   g+=`<text transform="translate(${cx-6} ${yt-22}) rotate(-90)" font-size="7.5" font-family="Segoe UI,Arial" fill="#111">SIEMENS ${esc(it.ref)}</text><text transform="translate(${cx+6} ${yt-22}) rotate(-90)" font-size="7.5" font-family="Segoe UI,Arial" fill="#333">${esc(it.name)}</text>`;
+   if(it.kind==='cpu'){g+=T(cx+18,yb+30,'SIMATIC',9,'#111','middle','700')+T(cx+18,yb+42,'ET 200SP',9,'#111','middle','700');
+    const ps=terms(d).filter(t=>t.net);ps.forEach((t,k)=>{const yy=yb+70+k*26;g+=`<rect x="${c.x+12}" y="${yy-8}" width="14" height="12" fill="#fff" stroke="#111"/>`+T(c.x+30,yy+2,t.label,7,'#111','start');
+     const cn=plcConn(d.id,t.id);g+=T(c.x+12,yy+14,cn.length?'→ '+cl(cn[0].e):'—',6,'#0e7f7e','start')})}
+   // bornier de la BaseUnit
+   const n=m?m.nch:0,rows=Math.max(n,0);
+   g+=`<rect x="${c.x+3}" y="${yt-12}" width="${c.w-6}" height="${ye-yt+12}" fill="#fafafa" stroke="#111" stroke-width=".8"/>`;
+   if(m){for(let j=0;j<Math.min(rows,16);j++){const col=j%2,row=j>>1,tx=c.x+(col?c.w*.68:c.w*.32),ty=yt+4+row*14.5;const cn=plcConn(d.id,'c'+j).length;
+     g+=`<circle cx="${tx}" cy="${ty}" r="3.2" fill="${cn?'#3dcd58':'#fff'}" stroke="#111" stroke-width=".8"/>`+T(tx+(col?6:-6),ty+2.5,j,6,'#333',col?'start':'end')}}
+   [['t0','L+'],['t1','M']].forEach(([tid,lb],k)=>{const tt=terms(d).find(t=>t.id===tid);if(!tt)return;const tx=c.x+(k?c.w*.68:c.w*.32),ty=ye-6;const cn=plcConn(d.id,tid);
+    g+=`<circle cx="${tx}" cy="${ty}" r="3.2" fill="${cn.length?'#3dcd58':'#fff'}" stroke="#111" stroke-width=".8"/>`+T(tx+(k?6:-6),ty+2.5,lb,6,'#333',k?'start':'end');
+    if(cn.length)g+=ln(`M${tx} ${ty+3}V${ye+40+k*12}`,WT[cn[0].w.type]||'#888',1.6)+T(tx+3,ye+38+k*12,cl(cn[0].e),6,'#111','start')});
+   if(m){const pg2=L.plc.findIndex(p=>p&&p.type==='io'&&p.m.dev===d);
+    g+=T(cx,ye+76,m.type+' '+m.nch,7.5,'#1f4e8c','middle','600')+T(cx,ye+86,m.pts.length?plcAddr(m,0)+'…':(m.base?'%'+m.base:''),6.5,'#333')+(pg2>=0?T(cx,ye+96,'→ F'+(pg2+1),7,'#b45309','middle','600'):'')}});
+  // barres de potentiel P1 / P2 sous les BaseUnits
+  [['P1 (L+)',ye+8],['P2 (M)',ye+16]].forEach(([l,yy])=>{g+=ln(`M${X0+cw0} ${yy}H${x}`,'#555',.8,'4 2')+T(x+4,yy+2.5,l,6,'#555','start')});
+  return g}
+ // ----- folio d'un module : barre du module, voies, éléments raccordés, cartouches de fonction
+ const {st,m}=pg,d=m.dev,isIn=m.type==='DI'||m.type==='AI',ana=m.type==='AI'||m.type==='AQ',n=pg.ch1-pg.ch0+1,cw=(X1-X0)/8;
+ const yBar=isIn?590:150,yTerm=isIn?yBar:yBar+46,dirF=isIn?-1:1,yFun=74;
+ g+=`<rect x="${X0}" y="${yBar}" width="${X1-X0}" height="46" fill="#fff" stroke="#111" stroke-width="1.2"/>`+ln(`M${X0} ${isIn?yBar+26:yBar+20}H${X1}`,'#111',.7);
+ const yl=isIn?yBar+40:yBar+14;
+ g+=T(X0+8,yl,'-'+esc(d.tag||'?'),10,'#111','start','700')+T(X0+(X1-X0)*.35,yl,esc(m.it.ref)+' · '+esc(m.it.name),8,'#111')+T(X1-8,yl,'STATION : '+st.id+'     MODULE : '+m.slot,8,'#111','end');
+ // alimentation du module
+ const al=[['t0','L+'],['t1','M']].map(([t,l])=>{const c=plcConn(d.id,t);return l+(c.length?' ← '+cl(c[0].e):' —')}).join('   ·   ');
+ g+=T(X1-8,isIn?yBar+60:yBar-8,'Alim. module : '+al,6.5,'#555','end');
+ for(let j=pg.ch0;j<=pg.ch1;j++){const i=j-pg.ch0,x=X0+cw*(i+.5),cn=plcConn(d.id,'c'+j),ad=plcAddr(m,j);
+  const tg=simD().tags.find(t=>nrm(t.addr)===nrm(ad));
+  // borne de la voie + adresse
+  g+=`<rect x="${x-5}" y="${yTerm-5}" width="10" height="10" fill="#fff" stroke="#111"/>`+T(x+8,yTerm+(isIn?-8:16),m.type+j,6.5,'#444','start');
+  g+=T(x,isIn?yBar+18:yBar+36,ad,9,'#111','middle','600');
+  if(ana)g+=`<path d="M${x-30} ${isIn?yBar+4:yBar+24}h60v${isIn?12:14}h-60z" fill="none" stroke="#111" stroke-width=".8"/>`;
+  // cartouche de fonction (en haut, comme sur les folios de référence)
+  const o=cn[0]&&cn[0].e,od=o&&(S.devs.find(v=>v.id===o.dev)||dItem(o.dev));
+  const f1=tg?tg.name:od?(od.tag||od.label||devLabel(o.dev)):'Réserve',f2=tg&&tg.c?tg.c:od?(od.dest||od.note||od.label||''):'';
+  g+=`<rect x="${X0+cw*i}" y="${yFun-16}" width="${cw}" height="34" fill="#fff" stroke="#111" stroke-width=".8"/>`+T(x,yFun-2,esc(cut(String(f1),Math.floor(cw/5))),8,cn.length?'#111':'#999','middle','600')+T(x,yFun+11,esc(cut(String(f2),Math.floor(cw/3.8))),6.5,'#555');
+  if(!cn.length){g+=T(x,yTerm+dirF*24,'réserve',7,'#aaa');continue}
+  // conducteur(s) vers l'élément raccordé
+  cn.slice(0,2).forEach((c,k)=>{const e=c.e,xx=x+k*16,col=WT[c.w.type]||'#888',yA=yTerm+dirF*6,yE=isIn?300:440,lab=c.w.label||(d.tag||'A')+'.'+j;
+   g+=`<path d="M${xx} ${yA}V${yE}" class="wire" stroke="#222" stroke-width="3.2"/><path d="M${xx} ${yA}V${yE}" class="wire" stroke="${col}" stroke-width="1.9"/>`;
+   g+=`<text transform="translate(${xx-3} ${(yA+yE)/2}) rotate(-90)" text-anchor="middle" font-size="6.5" font-family="Segoe UI,Arial" fill="#333" paint-order="stroke" stroke="#fdfdfb" stroke-width="3">${esc(lab)}</text>`;
+   // élément raccordé : contact, voyant, bobine, borne, câble… avec son repère et son folio
+   const dv=S.devs.find(v=>v.id===e.dev),di=dItem(e.dev),it=dv?ALL[dv.ref]:di?ALL['__D'+di.type]:null,ds=di?DT[di.type].s:'',tl=wend(e)||(()=>{const sv=viewMode;viewMode='open';const r=di&&dterms(di).find(q=>q.id===e.t);viewMode=sv;return r})();
+   const tag=(dv&&dv.tag)||(di&&di.label)||'?',tlab=tl?tl.label:e.t,yS=yE+dirF*-0,ySym=isIn?yE-40:yE+40,top=Math.min(yE,ySym),bot=Math.max(yE,ySym);
+   g+=`<circle cx="${xx}" cy="${yE}" r="2.6" fill="#fff" stroke="#111"/>`+T(xx+5,yE+(isIn?10:-4),esc(tlab),6.5,'#444','start');
+   let sym='',lx=ds==='pb'||ds==='sel'?xx-30:xx-8;
+   if(ds==='pb'||ds==='sel'){sym=`<path d="M${xx} ${top}V${top+10}L${xx-8} ${bot-12}M${xx} ${bot-10}V${bot}" stroke="#111" stroke-width="1.3" fill="none"/>`+(ds==='pb'?`<path d="M${xx-20} ${(top+bot)/2-6}h-4v10h4" stroke="#111" stroke-width="1.2" fill="none"/>`:`<path d="M${xx-20} ${(top+bot)/2-6}h-4v10h-4" stroke="#111" stroke-width="1.2" fill="none"/>`)+ln(`M${xx-20} ${(top+bot)/2-1}H${xx-4}`,'#111',1,'3 2')}
+   else if(ds==='es'){sym=`<path d="M${xx} ${top}V${top+10}H${xx+7}M${xx} ${bot}V${bot-10}L${xx+9} ${top+7}" stroke="#111" stroke-width="1.3" fill="none"/>`}
+   else if(ds==='pl'){const cy=(top+bot)/2;sym=ln(`M${xx} ${top}V${cy-10}M${xx} ${cy+10}V${bot}`)+`<circle cx="${xx}" cy="${cy}" r="10" fill="#fff" stroke="#111" stroke-width="1.3"/>`+ln(`M${xx-7} ${cy-7}l14 14M${xx+7} ${cy-7}l-14 14`)}
+   else if(it&&(it.kind==='lc1d'||/^A[12]$/.test(tlab))){const cy=(top+bot)/2;sym=ln(`M${xx} ${top}V${cy-9}M${xx} ${cy+9}V${bot}`)+`<rect x="${xx-14}" y="${cy-9}" width="28" height="18" fill="#fff" stroke="#111" stroke-width="1.3"/>`;lx=xx-18}
+   else if(it&&it.kind==='tb'){const cy=(top+bot)/2;sym=ln(`M${xx} ${top}V${bot}`)+`<rect x="${xx-3}" y="${cy-5}" width="6" height="10" fill="#fff" stroke="#111"/>`}
+   else if(it&&it.kind==='gl'){const cy=(top+bot)/2;sym=ln(`M${xx} ${top}V${bot}`)+`<ellipse cx="${xx}" cy="${cy}" rx="9" ry="4" fill="none" stroke="#111"/>`+T(xx+12,cy+3,esc(dv.cab||it.cab),6,'#111','start')}
+   else sym=`<rect x="${xx-12}" y="${top+4}" width="24" height="${bot-top-8}" fill="#fff" stroke="#111" stroke-dasharray="5 2"/>`;
+   g+=sym+T(lx,(top+bot)/2+3,'-'+esc(tag),7.5,'#b45309','end','700')+T(lx,(top+bot)/2+12,plcRef(L,e)?'('+plcRef(L,e)+')':'',6,'#666','end');
+   // autre borne de l'élément et ce qui y est raccordé
+   const pt=PARTNER[e.t],pc=pt?plcConn(e.dev,pt).filter(z=>!(z.e.dev===d.id)):[],yP=isIn?ySym-40:ySym+40;
+   if(pt){const ptl=(it&&it.kind!=='dr'&&dv?terms(dv).find(q=>q.id===pt):null)||(di?(()=>{const sv=viewMode;viewMode='open';const r=dterms(di).find(q=>q.id===pt);viewMode=sv;return r})():null);
+    const c2=pc[0],col2=c2?WT[c2.w.type]||'#888':'#bbb';
+    g+=`<path d="M${xx} ${ySym}V${yP}" class="wire" stroke="#222" stroke-width="${c2?3.2:1}"/><path d="M${xx} ${ySym}V${yP}" class="wire" stroke="${col2}" stroke-width="${c2?1.9:1}"/><circle cx="${xx}" cy="${ySym}" r="2.6" fill="#fff" stroke="#111"/>`+T(xx+5,ySym+(isIn?-4:10),esc(ptl?ptl.label:pt),6.5,'#444','start');
+    g+=`<text transform="translate(${xx+3} ${yP+(isIn?-3:3)}) rotate(-90)" text-anchor="${isIn?'start':'end'}" font-size="6.5" font-family="Segoe UI,Arial" fill="#111" paint-order="stroke" stroke="#fdfdfb" stroke-width="3">${c2?'→ '+cl(c2.e):'non raccordé'}</text>`}});
+ }
+ return g}
+
 // Sélection et déplacement libre d'un symbole sur le folio (la position est mémorisée sur l'équipement)
 function schDrag(ev,id){ev.stopPropagation();ev.preventDefault();if(viewMode!=='sch')return;
  schSel=id;const L=layoutSch(),P=L.pos[id],cg=$('schc');if(!P||!cg)return;
@@ -921,7 +1072,7 @@ function renderSchProps(){const L=layoutSch(),n=L.nF,P=schSel!=null&&L.pos[schSe
  $('sadd').onchange=()=>{if($('sadd').value)addDoor($('sadd').value,1)};
  $('sft').onchange=()=>{const T=O().folT=O().folT||[];T[schF]=$('sft').value.trim();render()};
  $('sfadd').onclick=()=>{schFreeze();O().folN=L.nF+1;schF=L.nF;schSel=null;render()};
- $('sfdel').onclick=()=>{const F=schF+1,k=schDevs().filter(v=>L.pos[v.id]&&L.pos[v.id].f===schF);
+ $('sfdel').onclick=()=>{if(L.plc[schF]){toast('Les folios automate sont générés automatiquement à partir des stations (CPU + modules).');return}const F=schF+1,k=schDevs().filter(v=>L.pos[v.id]&&L.pos[v.id].f===schF);
   if(k.length&&!confirm(`Supprimer le folio ${F} ? Ses ${k.length} équipement(s) iront sur le folio ${F>1?F-1:2}${F>1?'':' (qui devient le folio 1)'}.`))return;
   schFreeze();const to=F>1?F-1:2;k.forEach(v=>{const o=schObj(v.id);o.fol=to;delete o.sp});
   schDevs().forEach(v=>{const o=schObj(v.id);if(o&&o.fol>F)o.fol--});(O().folT||[]).splice(schF,1);O().folN=L.nF-1;schF=Math.max(0,schF-1);render()};
@@ -929,9 +1080,9 @@ function renderSchProps(){const L=layoutSch(),n=L.nF,P=schSel!=null&&L.pos[schSe
  $('sfreset').onclick=()=>{if(!confirm('Revenir à la répartition automatique ? Les folios choisis et les positions libres des symboles seront oubliés (les titres de folio sont conservés).'))return;
   schDevs().forEach(v=>{const o=schObj(v.id);if(o){delete o.fol;delete o.sp}});O().folN=0;schF=0;render()};
 }
-function folModal(){const L=layoutSch(),n=L.nF,ds=schDevs().filter(d=>L.pos[d.id]).sort((a,b)=>L.pos[a.id].f-L.pos[b.id].f);
+function folModal(){const L=layoutSch(),n=L.nN,ds=schDevs().filter(d=>L.pos[d.id]&&!L.pos[d.id].plc).sort((a,b)=>L.pos[a.id].f-L.pos[b.id].f);
  const opt=c=>Array.from({length:n+1},(_,i)=>`<option value="${i+1}" ${i+1===c?'selected':''}>${i<n?'Folio '+(i+1)+(folT(i)?' – '+esc(folT(i)):''):'＋ Nouveau folio '+(n+1)}</option>`).join('');
- modal('Répartition des équipements sur les folios (A4 paysage)',`<p style="margin-top:0;color:#8d98a5">Choisissez le folio de chaque équipement. Les câbles entre deux folios se terminent par un renvoi « → F… ».</p>
+ modal('Répartition des équipements sur les folios (A4 paysage)',`<p style="margin-top:0;color:#8d98a5">Choisissez le folio de chaque équipement. Les câbles entre deux folios se terminent par un renvoi « → F… ». L’automate et ses modules d’E/S ont leurs propres folios, placés à la fin (configuration + un folio par module).</p>
   <div style="max-height:55vh;overflow:auto"><table style="width:100%"><tr><th>Repère</th><th>Désignation</th><th>Folio</th></tr>${ds.map(d=>{const it=ALL[d.ref];return `<tr><td><b>${esc(d.tag||'—')}</b></td><td>${esc(it.name)}<br><small style="color:#8d98a5">${esc(d.door?'Porte':it.ref)}</small></td><td><select data-id="${d.id}">${opt(L.pos[d.id].f+1)}</select></td></tr>`}).join('')}</table></div>`,
   [{t:'Enregistrer',p:1,f:()=>{const ch=[...document.querySelectorAll('select[data-id]')].filter(s=>+s.value!==L.pos[+s.dataset.id].f+1);if(!ch.length)return;
     schFreeze();ch.forEach(s=>{const o=schObj(+s.dataset.id);if(o){o.fol=+s.value;delete o.sp}});O().folN=Math.max(O().folN|0,...ch.map(s=>+s.value));render()}},{t:'Annuler',f:()=>{}}])}
@@ -969,7 +1120,12 @@ function render(){
 }
 
 // ---------- LOGIQUE ----------
+function glY(d){const e=S.enc,it=ALL[d.ref];return d.side==='h'?M-it.h+8:e.h-M-8}
 function snap(d){
+ if(ALL[d.ref].kind==='gl'){const it=ALL[d.ref],e=S.enc;d.y=glY(d);d.x=Math.max(M+2,Math.min(e.w-M-2-it.w,Math.round(d.x)));
+  const o=S.devs.filter(v=>v.id!==d.id&&ALL[v.ref]&&ALL[v.ref].kind==='gl'&&(v.side||'b')===(d.side||'b')).sort((a,b)=>a.x-b.x);
+  for(let k=0;k<o.length+1;k++){const h=o.find(v=>d.x<v.x+ALL[v.ref].w+2&&d.x+it.w+2>v.x);if(!h)break;d.x=h.x+ALL[h.ref].w+3}
+  d.x=Math.min(d.x,e.w-M-2-it.w);return}
  const it=ALL[d.ref],e=S.enc,rl=rails();let cy=d.y+it.h/2,best=rl[0];
  rl.forEach(r=>{if(Math.abs(r-cy)<Math.abs(best-cy))best=r});
  d.y=Math.round(best-it.h/2);
@@ -1058,6 +1214,12 @@ function renderProps(){
  <div class="f">Alimentation / usage<select id="pph">${['3~','3~+N','1~','1~ (Ph)','1~ (Ph+N)','24V','Réseau'].map(o=>`<option ${o===d.ph?'selected':''}>${o}</option>`).join('')}</select></div>
  <div class="f">Commentaire<input id="pnote" value="${d.note||''}"></div>
  <button id="pdel">Supprimer</button> <button id="pdup">Dupliquer</button>`;
+ if(it.kind==='gl'){$('pdel').insertAdjacentHTML('beforebegin',`<div class="f">Câble<input id="gcab" value="${esc(d.cab||it.cab)}" placeholder="ex : 4G1,5"></div>
+  <div class="f">Destination (équipement terrain)<input id="gdest" value="${esc(d.dest||'')}" placeholder="ex : Pompe 1,7 kW 280P320A"></div>
+  <div class="f">Longueur (m)<input id="glen" type="number" min="0" step="1" value="${d.len||''}"></div>
+  <div class="f">Passage<select id="gside"><option value="b">Paroi basse</option><option value="h" ${d.side==='h'?'selected':''}>Paroi haute</option></select></div>`);
+  $('gcab').onchange=()=>{d.cab=$('gcab').value.trim();render()};$('gdest').onchange=()=>{d.dest=$('gdest').value.trim();render()};
+  $('glen').onchange=()=>{d.len=+$('glen').value||0;render()};$('gside').onchange=()=>{d.side=$('gside').value==='h'?'h':undefined;snap(d);render()}}
  const upd=()=>{d.tag=$('ptag').value;d.ph=$('pph').value;d.note=$('pnote').value;render()};
  ['ptag','pph','pnote'].forEach(i=>$(i).addEventListener('change',upd));
  $('pdel').onclick=()=>{delDev(sel);sel=null;check();render()};
@@ -1134,7 +1296,7 @@ function updHist(){if($('bundo')){$('bundo').disabled=!H.u.length;$('bredo').dis
 function histCommit(){const j=snapS();if(H.last===null){H.last=j;return}if(j!==H.last){H.u.push(H.last);if(H.u.length>80)H.u.shift();H.r=[];H.last=j}updHist()}
 function histSoon(){clearTimeout(H.t);H.t=setTimeout(histCommit,300)}
 function histReset(){H.u=[];H.r=[];H.last=snapS();updHist()}
-function restore(j){S=JSON.parse(j);H.last=j;sel=null;selW=null;selD=null;selDoor=null;selDoor=null;ms.clear();ensureDucts();S.devs=S.devs.filter(d=>ALL[d.ref]);sync();render();updHist()}
+function restore(j){S=migS(JSON.parse(j));H.last=j;sel=null;selW=null;selD=null;selDoor=null;selDoor=null;ms.clear();ensureDucts();S.devs=S.devs.filter(d=>ALL[d.ref]);sync();render();updHist()}
 function undo(){clearTimeout(H.t);histCommit();if(!H.u.length)return;H.r.push(snapS());restore(H.u.pop())}
 function redo(){clearTimeout(H.t);histCommit();if(!H.r.length)return;H.u.push(snapS());restore(H.r.pop())}
 const _render=render;render=function(){_render();histSoon();renderCabs()};
@@ -1142,7 +1304,7 @@ const _render=render;render=function(){_render();histSoon();renderCabs()};
 // ---------- édition : groupe, copier-coller, alignement ----------
 let CLIP=null;
 const groupDevs=()=>{const g=grp();return S.devs.filter(d=>g.has(d.id))};
-function snapY(m){const rl=rails(),it=ALL[m.ref],cy=m.y+it.h/2;let b=rl[0];rl.forEach(r=>{if(Math.abs(r-cy)<Math.abs(b-cy))b=r});m.y=Math.round(b-it.h/2)}
+function snapY(m){if(ALL[m.ref].kind==='gl'){m.y=glY(m);return}const rl=rails(),it=ALL[m.ref],cy=m.y+it.h/2;let b=rl[0];rl.forEach(r=>{if(Math.abs(r-cy)<Math.abs(b-cy))b=r});m.y=Math.round(b-it.h/2)}
 function railOfDev(d){const rl=rails(),cy=d.y+ALL[d.ref].h/2;let b=0;rl.forEach((r,i)=>{if(Math.abs(r-cy)<Math.abs(rl[b]-cy))b=i});return b}
 function copySel(){const ds=groupDevs();if(!ds.length){toast('Sélectionnez d’abord un ou plusieurs équipements.');return false}
  const ids=new Set(ds.map(d=>d.id));CLIP={devs:JSON.parse(JSON.stringify(ds)),wires:JSON.parse(JSON.stringify(S.wires.filter(w=>ids.has(w.a.dev)&&ids.has(w.b.dev))))};
@@ -1435,7 +1597,7 @@ $('fl').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRead
 $('doorbtns').innerHTML=Object.entries(DT).map(([k,v])=>`<button data-k="${k}">${v.n}</button>`).join('');
 $('doorbtns').querySelectorAll('button').forEach(b=>b.onclick=()=>addDoor(b.dataset.k));
 
-try{const l=JSON.parse(localStorage.getItem('armoire'));if(l&&l.enc)S=l}catch(e){}
+try{const l=JSON.parse(localStorage.getItem('armoire'));if(l&&l.enc)S=migS(l)}catch(e){}
 regLib();if(!S.cabs){S.cabs=[{name:'Coffret 1'}];S.cur=0}adoptCustom(S);
 S.devs=S.devs.filter(d=>ALL[d.ref]);S.wires=(S.wires||[]).filter(w=>S.devs.some(d=>d.id===w.a.dev)&&S.devs.some(d=>d.id===w.b.dev));ensureDucts();sync();renderPal();fit();loadImgs();histReset();updHist();
 // ====== MODULE PRO : calculs, thermique, chiffrage, fabrication, sauvegardes, liaisons ======
@@ -1522,7 +1684,7 @@ const BK_KEY='armoireBak';let bkLast='';
 function bkSave(){try{packCustom();const j=JSON.stringify(S);if(j===bkLast)return;bkLast=j;const L=JSON.parse(localStorage.getItem(BK_KEY)||'[]');L.unshift({t:Date.now(),n:(S.proj&&S.proj.name)||'',v:S.devs.length,j});while(L.length>8)L.pop();
  for(;;){try{localStorage.setItem(BK_KEY,JSON.stringify(L));break}catch(e){if(L.length<=1)break;L.pop()}}}catch(e){}}
 setInterval(bkSave,120000);addEventListener('beforeunload',bkSave);
-function loadProjectText(txt){const P=JSON.parse(txt);adoptCustom(P);S=P;S.wires=S.wires||[];if(!S.cabs){S.cabs=[{name:'Coffret 1'}];S.cur=0}S.devs=S.devs.filter(d=>ALL[d.ref]);ensureDucts();sel=null;selW=null;selD=null;selDoor=null;ms.clear();sync();histReset();fit()}
+function loadProjectText(txt){const P=migS(JSON.parse(txt));adoptCustom(P);S=P;S.wires=S.wires||[];if(!S.cabs){S.cabs=[{name:'Coffret 1'}];S.cur=0}S.devs=S.devs.filter(d=>ALL[d.ref]);ensureDucts();sel=null;selW=null;selD=null;selDoor=null;ms.clear();sync();histReset();fit()}
 function bkModal(){let L=[];try{L=JSON.parse(localStorage.getItem(BK_KEY)||'[]')}catch(e){}
  modal('Restaurer une sauvegarde automatique',L.length?`<p style="color:#8d98a5;margin-top:0">Une copie est faite toutes les 2 minutes et à la fermeture (8 dernières conservées sur cet ordinateur). Cliquez pour restaurer.</p><table class="rt">${L.map((b,i)=>`<tr><td>${new Date(b.t).toLocaleString('fr-FR')}</td><td>${esc(b.n||'Sans titre')}</td><td>${b.v} équip.</td><td><button class="bk_r" data-i="${i}">Restaurer</button></td></tr>`).join('')}</table><p style="color:#ffb454">La restauration remplace le projet affiché : enregistrez-le d’abord si besoin.</p>`:'<p>Aucune sauvegarde automatique pour l’instant.</p>',[{t:'Fermer',f:()=>{}}],bg=>{
   bg.querySelectorAll('.bk_r').forEach(b=>b.onclick=()=>{try{loadProjectText(L[+b.dataset.i].j);closeModal();toast('Sauvegarde restaurée.')}catch(e){alert('Restauration impossible : '+e.message)}})})}
@@ -1572,6 +1734,10 @@ function dxfPlate(){const e=S.enc,H=e.h,Y=y=>Math.round((H-y)*10)/10;let b=dxR(0
 function cableCsv(){const R=wireCalc(),rows=[['Repère','Potentiel','Origine','Destination','Type','Section (mm²)','Longueur (m)','Courant (A)']];
  R.forEach(c=>rows.push([c.w.label||'W'+(c.i+1),c.w.pot||'',endLabel(c.w.a),endLabel(c.w.b),c.w.type,c.sec?String(c.sec).replace('.',','):'',c.len?String(Math.round(c.len*100)/100).replace('.',','):'',c.I?String(Math.round(c.I*10)/10).replace('.',','):'']));
  (S.links||[]).forEach((l,i)=>rows.push(['L'+(i+1),'',l.ca+' / '+l.ta,l.cb+' / '+l.tb,l.ty||'Liaison inter-coffrets','',String(l.len||'').replace('.',','),'']));
+ const ext=S.devs.filter(d=>ALL[d.ref].kind==='gl');
+ if(ext.length){rows.push([]);rows.push(['Câbles extérieurs','Câble','Presse-étoupe','Destination','Conducteurs raccordés','','Longueur (m)','']);
+  ext.forEach(d=>{const it=ALL[d.ref],cn=terms(d).map(t=>{const w=S.wires.find(w=>(w.a.dev===d.id&&w.a.t===t.id)||(w.b.dev===d.id&&w.b.t===t.id));return t.label+'→'+(w?endLabel(w.a.dev===d.id?w.b:w.a):'libre')}).join(' | ');
+   rows.push([d.tag||'',d.cab||it.cab,'M'+it.gl+(d.side==='h'?' (haut)':' (bas)'),d.dest||it.name,cn,'',d.len?String(d.len):'',''])})}
  return '﻿'+rows.map(r=>r.join(';')).join('\n')}
 // ---- rapport complet
 function schSvgs(){const sv=viewMode,sf=schF;viewMode='sch';const L=layoutSch(),out=[];schOut=true;for(let f=0;f<L.nF;f++){schF=f;drawSch();out.push(svg.outerHTML)}schOut=false;viewMode=sv;schF=sf;render();folHide();return out}
@@ -1596,11 +1762,11 @@ const HELP=[
 ['note','2 bis. Note de calcul (avant de placer)','<ol><li>Bouton <b>📝 Note de calcul</b> (onglet Fichier ou Contrôles).</li><li>Saisissez chaque départ : moteur (kW), éclairage, chauffage, charge 24 V…, quantité, longueur de câble, démarrage (auto, direct, étoile-triangle, avec variateur).</li><li>Le tableau donne le courant, la <b>section de câble</b> (chute de tension), la protection, le contacteur ou le <b>variateur</b>, l’alimentation 24 V, le différentiel et l’arrivée générale.</li><li><b>⬇ Charger les équipements dans le coffret</b> : l’enveloppe est dimensionnée, les appareils implantés, la puissance câblée avec sa section, et sectionneur / arrêt d’urgence ajoutés sur la porte.</li><li><b>Exporter la note (HTML)</b> pour la joindre au dossier. Résultats indicatifs.</li></ol>'],
 ['sim','2 ter. Simulation (automate, installation)','<ol><li>Placez une <b>CPU Siemens</b> puis collez-lui des cartes DI/DQ sur le rail : elles forment une <b>station</b> (cadre vert) avec adresses %I / %Q automatiques ; elles se déplacent ensemble.</li><li>Câblez les sorties de carte aux bobines de contacteurs <b>24 V (LC1D…BD)</b> ou aux voyants de porte, et les boutons de porte aux entrées.</li><li>Onglet <b>Simulation</b> : <b>Programme</b> (ladder par réseaux, plusieurs blocs, tempos, compteurs, variables nommées), <b>GRAFCET</b> (étapes, actions N/S/R, transitions « ET / OU / NON / 5s »), <b>Installation</b> (cuves, pompes, vannes, capteurs de niveau, moteurs, boutons terrain).</li><li><b>▶ Démarrer</b> : LED des cartes, contacteurs, voyants et process s’animent en temps réel. En vue <b>Porte</b>, cliquez les boutons ; dans <b>Stations / E-S</b>, forcez une entrée.</li><li>Le bouton <b>🎓 Exemple : remplissage de cuve</b> charge un projet complet.</li></ol>'],
 ['poly','2 quater. Projet type : préparation de polymère','<p>Bouton <b>🏭 Projet : préparation de polymère</b> (onglets Aide ou Simulation). Installation : silo de polymère (capteur de présence en fond, vibreur), vis doseuse, soufflerie vers la cuve de préparation, électrovanne d’eau avec pressostat (1,6 à 2 bar), cuve de préparation avec agitateur, pompe de transfert, cuve de stockage. Armoire : automate S7-1500 SP, 5 départs moteurs (GV2 + contacteur 24 V), sectionneur, arrêt d’urgence, marche/arrêt, voyants.</p><p>Le GRAFCET reprend le tableau des conditions :</p><table class="rt"><tr><th>Étape</th><th>Eau</th><th>Soufflage</th><th>Agitateur</th><th>Vis</th><th>Pompe</th><th>Niveau prép.</th><th>Temps</th></tr><tr><td>1 Départ cycle</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>non</td><td>10 %</td><td>0</td></tr><tr><td>2 Dosage</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>non</td><td>26 %</td><td>1\'38</td></tr><tr><td>3 Agitation</td><td>oui</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>57 %</td><td>4\'39 (3 min de dosage)</td></tr><tr><td>4 Fin remplissage</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>non</td><td>94 %</td><td>8\'26</td></tr><tr><td>5 Fin de cycle</td><td>non</td><td>non</td><td>oui</td><td>non</td><td>non</td><td>94 %</td><td>21\'39 (20 min de mélange)</td></tr><tr><td>6 Transfert</td><td>non</td><td>oui</td><td>non</td><td>non</td><td>oui</td><td>94 → 10 %</td><td>7\'07</td></tr></table><p>Lancez la simulation en vitesse ×20 ou ×50 : le cycle complet dure environ 29 minutes simulées. Les niveaux se lisent dans l’onglet Installation, les étapes dans GRAFCET.</p>'],
-['place','3. Placer des équipements','<ol><li>Dans le catalogue (à gauche), utilisez la <b>recherche</b> (référence ou nom, ex. « GV2ME10 », « ATV320 », « PT 10 ») ou ouvrez un groupe.</li><li><b>Glissez</b> la carte de l’appareil sur la zone de travail : il se pose sur le rail le plus proche et s’aimante à son voisin.</li><li>Cliquez un appareil pour afficher ses <b>propriétés</b> à droite : repère (QM1, KM1…), alimentation, commentaire. Le bouton <b>Supprimer</b> ou la touche <b>Suppr</b> l’enlève.</li><li>Pour déplacer : glissez l’appareil. <b>Maj + clic</b> ajoute ou retire de la sélection, un <b>cadre de sélection</b> (clic vide + glisser) sélectionne plusieurs appareils.</li></ol><p>Marques disponibles : Schneider (GV2, iC60, iID, TeSys D, Phaseo, ATV320/ATV630/ATV650), Siemens (ET 200SP, ET 200S, SITOP), Phoenix Contact (borniers). Vos propres composants se créent dans l’onglet Bibliothèque.</p>'],
+['place','3. Placer des équipements','<ol><li>Dans le catalogue (à gauche), utilisez la <b>recherche</b> (référence ou nom, ex. « GV2ME10 », « ATV320 », « PT 10 ») ou ouvrez un groupe.</li><li><b>Glissez</b> la carte de l’appareil sur la zone de travail : il se pose sur le rail le plus proche et s’aimante à son voisin.</li><li>Cliquez un appareil pour afficher ses <b>propriétés</b> à droite : repère (QM1, KM1…), alimentation, commentaire. Le bouton <b>Supprimer</b> ou la touche <b>Suppr</b> l’enlève.</li><li>Pour déplacer : glissez l’appareil. <b>Maj + clic</b> ajoute ou retire de la sélection, un <b>cadre de sélection</b> (clic vide + glisser) sélectionne plusieurs appareils.</li></ol><p>Marques disponibles : Schneider (GV2, iC60, iID, TeSys D, Phaseo, ATV320/ATV630/ATV650), Siemens (ET 200SP, ET 200S, SITOP), Phoenix Contact (borniers). Groupe <b>Borniers sur rail DIN</b> : répartiteurs Ph+N, N, PE, <b>24 V</b>, <b>0 V</b> et 24 V/0 V. Groupe <b>Passe-cloisons · câbles extérieurs</b> : presse-étoupes M16…M40 avec câble de départ moteur (4G), arrivée (3G/5G), commande (7G/12G), 24 V, paire instrumentation, réseau ; se posent le long du bas (ou du haut) du coffret, et la destination / longueur se saisit dans les propriétés (reprise dans le Câbles CSV). Vos propres composants se créent dans l’onglet Bibliothèque.</p>'],
 ['edit','4. Édition : copier, aligner, annuler','<ul><li><b>Annuler / Rétablir</b> : Ctrl+Z / Ctrl+Y (historique illimité en session).</li><li><b>Copier / Coller / Dupliquer</b> : Ctrl+C, Ctrl+V, Ctrl+D. Les câbles entre appareils copiés sont recopiés.</li><li><b>Tout sélectionner</b> : Ctrl+A.</li><li><b>Aligner sur le rail</b>, <b>Serrer</b> (supprime les espaces) et <b>Répartir</b> régulièrement s’appliquent à la sélection.</li></ul>'],
 ['duct','5. Goulottes','<p>Les goulottes (canaux de câblage) sont créées automatiquement entre les rails. Vous pouvez les modifier dans l’onglet <b>Câblage</b> :</p><ul><li><b>➕ Goulotte ↔ / ↕</b> ajoute une goulotte horizontale ou verticale.</li><li><b>Glisser</b> une goulotte la déplace, les <b>poignées jaunes</b> à ses extrémités l’allongent. Dans le panneau de droite : longueur, largeur, position, pivoter, supprimer.</li><li><b>↺ Goulottes auto</b> remet la disposition automatique.</li><li><b>🧰 Câbles en goulotte</b> affiche ou masque les câbles à l’intérieur des goulottes ; <b>✂ Câbles croisés</b> masque les câbles qui se croisent pour y voir clair.</li></ul>'],
-['wire','6. Câbler','<ol><li>Onglet <b>Câblage</b> : choisissez le <b>type de câble</b> (L1 marron, L2 noir, L3 gris, N bleu, PE vert/jaune, 24 V+ rouge, 0 V bleu foncé, signal violet, réseau PROFINET…).</li><li>Cliquez <b>🔌 Câblage : OFF</b> pour passer en ON : toutes les bornes apparaissent avec leur <b>nom écrit à côté</b> (bouton « 🏷 Noms des bornes » pour l’afficher ou le masquer).</li><li>Cliquez une borne puis une deuxième borne : le câble est créé et <b>suit les goulottes par le plus court chemin</b>.</li><li>Survolez une borne ou un câble pour voir tout son chemin. Cliquez un câble pour le sélectionner : dans le panneau de droite, changez son <b>type</b>, son <b>repère</b>, sa <b>section</b>, ajoutez des <b>goulottes à traverser</b> dans l’ordre voulu, ou supprimez-le.</li><li>Vous pouvez aussi <b>glisser le milieu d’un câble sur une goulotte</b> pour l’y faire passer.</li><li>Les ports RJ45 ne se relient qu’à d’autres ports RJ45 (type réseau).</li></ol><p><b>🔢 Repères auto</b> donne W1, W2… aux câbles. <b>Numéroter par potentiel</b> (onglet Contrôles) donne le même numéro à tous les câbles d’un même potentiel électrique, comme en câblage réel.</p>'],
-['sch','7. Schéma électrique et folios','<p>Onglet <b>Affichage → 📐 Schéma électrique</b> : le schéma est généré automatiquement à partir des appareils et des câbles. Il se met à jour tout seul quand vous modifiez l’implantation ou le câblage en vue 3D.</p><ul><li>Le schéma est découpé en <b>folios A4 paysage</b> (cadre, zones 1…8 / A…F, cartouche). Utilisez les flèches <b>◀ ▶</b> en bas de l’écran.</li><li><b>Choisir le folio d’un équipement</b> : cliquez sur son symbole, puis choisissez le folio dans le panneau de droite (ou ◀ / ▶). <b>📑 Répartir les équipements…</b> donne la liste complète avec un folio par équipement.</li><li><b>Déplacer un symbole</b> : glissez-le où vous voulez sur le folio ; « Position automatique » le remet dans la ligne.</li><li>Chaque folio peut avoir un <b>titre</b> (Puissance, Commande, Automate…) repris dans le cartouche. <b>＋ Ajouter un folio</b>, <b>🗑 Supprimer ce folio</b> ; <b>↺ Répartition automatique</b> revient à la mise en page d’origine.</li><li>Un câble qui va vers un autre folio se termine par un renvoi <b>« → F2 · QM1:2/T1 »</b> : vous savez où il continue.</li><li><b>🖨 Imprimer / PDF</b> imprime tous les folios en A4 paysage (choisissez « Enregistrer au format PDF »). Le cartouche (titre, client, auteur, indice, folio) vient de <b>Infos projet</b>.</li></ul>'],
+['wire','6. Câbler','<ol><li>Onglet <b>Câblage</b> : choisissez le <b>type de câble</b> (L1 marron, L2 noir, L3 gris, N bleu, PE vert/jaune, <b>24 V bleu foncé</b>, <b>0 V blanc</b>, signal violet, <b>paire instrumentation 4-20 mA : + rouge / 0 V − blanc</b>, réseau PROFINET…). Le type est <b>choisi automatiquement</b> d’après la borne quand c’est possible (24V, 0V, N, PE, L1…, voies DI/DQ, AI/AQ, I+/I−).</li><li>Cliquez <b>🔌 Câblage : OFF</b> pour passer en ON : toutes les bornes apparaissent avec leur <b>nom écrit à côté</b> (bouton « 🏷 Noms des bornes » pour l’afficher ou le masquer).</li><li>Cliquez une borne puis une deuxième borne : le câble est créé et <b>suit les goulottes par le plus court chemin</b>.</li><li>Survolez une borne ou un câble pour voir tout son chemin. Cliquez un câble pour le sélectionner : dans le panneau de droite, changez son <b>type</b>, son <b>repère</b>, sa <b>section</b>, ajoutez des <b>goulottes à traverser</b> dans l’ordre voulu, ou supprimez-le.</li><li>Vous pouvez aussi <b>glisser le milieu d’un câble sur une goulotte</b> pour l’y faire passer.</li><li>Les ports RJ45 ne se relient qu’à d’autres ports RJ45 (type réseau).</li></ol><p><b>🔢 Repères auto</b> donne W1, W2… aux câbles. <b>Numéroter par potentiel</b> (onglet Contrôles) donne le même numéro à tous les câbles d’un même potentiel électrique, comme en câblage réel.</p>'],
+['sch','7. Schéma électrique et folios','<p>Onglet <b>Affichage → 📐 Schéma électrique</b> : le schéma est généré automatiquement à partir des appareils et des câbles. Il se met à jour tout seul quand vous modifiez l’implantation ou le câblage en vue 3D.</p><ul><li>Le schéma est découpé en <b>folios A4 paysage</b> (cadre, zones 1…8 / A…F, cartouche). Utilisez les flèches <b>◀ ▶</b> en bas de l’écran.</li><li><b>Choisir le folio d’un équipement</b> : cliquez sur son symbole, puis choisissez le folio dans le panneau de droite (ou ◀ / ▶). <b>📑 Répartir les équipements…</b> donne la liste complète avec un folio par équipement.</li><li><b>Déplacer un symbole</b> : glissez-le où vous voulez sur le folio ; « Position automatique » le remet dans la ligne.</li><li>Chaque folio peut avoir un <b>titre</b> (Puissance, Commande, Automate…) repris dans le cartouche. <b>＋ Ajouter un folio</b>, <b>🗑 Supprimer ce folio</b> ; <b>↺ Répartition automatique</b> revient à la mise en page d’origine.</li><li>Un câble qui va vers un autre folio se termine par un renvoi <b>« → F2 · QM1:2/T1 »</b> : vous savez où il continue.</li><li><b>Folios automate</b> (générés à la fin, à partir de chaque station CPU + modules) : un folio de <b>configuration</b> (emplacements, références, PROFINET, alimentation L+/M) puis <b>un folio par module, 8 voies par folio</b> : barre du module avec adresses %I/%Q/%IW, cartouches de fonction en haut (nom de variable de la simulation ou appareil raccordé), symbole de l’appareil (contact, voyant, bobine, borne, passe-cloison) avec son repère et son folio, « réserve » pour les voies libres.</li><li>Les <b>passe-cloisons</b> apparaissent avec leur câble (moteur M 3~, arrivée, câble terrain) et leur destination.</li><li><b>🖨 Imprimer / PDF</b> imprime tous les folios en A4 paysage (choisissez « Enregistrer au format PDF »). Le cartouche (titre, client, auteur, indice, folio) vient de <b>Infos projet</b>.</li></ul>'],
 ['door','8. Porte fermée, porte ouverte et éléments de porte','<ol><li>Onglet <b>Porte → 🚪 Porte fermée</b> : vue de face. Ajoutez des <b>boutons, voyants, sélecteur, arrêt d’urgence, sectionneur général, écran IHM</b> avec les boutons du groupe « Ajouter sur la porte » et glissez-les à la bonne place. Cliquez un élément pour changer son repère, son type ou sa position.</li><li>Onglet <b>Porte → 📂 Porte ouverte</b> : l’intérieur est au milieu et la ou les portes sont ouvertes sur les côtés, vues de l’arrière, avec les bornes de chaque élément (2 par voyant ou bouton, 4 pour l’arrêt d’urgence, 6 pour le sectionneur).</li><li>Activez <b>Câblage</b> et reliez une borne de porte à une borne de l’intérieur. Les câbles passent <b>automatiquement par une rainure</b> (goulotte virtuelle entre porte et coffret), puis par les goulottes de l’intérieur.</li><li>Avec <b>2 portes</b> (onglet Coffret), les éléments situés à gauche vont sur la porte gauche, ceux de droite sur la porte droite.</li></ol>'],
 ['lib','9. Bibliothèque personnelle et éditeur de composants','<ul><li>Onglet <b>Bibliothèque → ➕ Nouveau composant</b> : saisissez référence, nom, dimensions, <b>nombre de bornes en haut et en bas</b>, leurs noms, et une <b>image</b> à afficher (photo de face).</li><li><b>📁 Nouveau dossier</b> : classez vos composants ; glissez une carte du catalogue sur un dossier pour la ranger. Le crayon ✎ d’une carte modifie le composant.</li><li><b>Exporter / Importer</b> la bibliothèque pour la partager avec un collègue ou la sauvegarder.</li></ul>'],
 ['calc','10. Contrôles, calculs et analyses (onglet Contrôles)','<ul><li><b>🔍 Contrôles automatiques</b> : chevauchements, appareil hors du coffret, profondeur, goulottes trop remplies, sections trop faibles, chute de tension, tension incompatible sur une borne, 24 V disponible, sectionneur général et arrêt d’urgence manquants, température interne.</li><li><b>⚡ Bilan puissance et sections</b> : courants et puissance installée par départ.</li><li><b>🧮 Calcul des câbles</b> : pour chaque câble, courant déduit des appareils reliés, <b>section conseillée</b>, <b>longueur réelle</b> (chemin dans les goulottes), <b>chute de tension</b>. Le bouton « Appliquer les sections conseillées » les enregistre sur tous les câbles.</li><li><b>🌡 Thermique</b> : somme des pertes des appareils (modifiables), surface d’échange, <b>température interne estimée</b>, et si besoin le <b>débit de ventilateur</b> ou la puissance de refroidissement à prévoir.</li><li><b>💶 Chiffrage</b> : saisissez le prix de chaque référence (mémorisé pour les prochains projets), une marge, et obtenez total HT / TTC. Export CSV pour Excel.</li><li><b>🔗 Liaisons entre coffrets</b> : câbles entre deux coffrets du projet.</li></ul><p>Tous les calculs sont <b>indicatifs</b> : à valider selon NF C 15-100, IEC 61439 et IEC 60204-1 et les fiches constructeur.</p>'],
@@ -1620,7 +1786,7 @@ function loadExample(){if(!confirm('Charger le projet d’exemple ? Le projet af
  setView('3d');const W=(a,ta,b,tb,ty)=>S.wires.push({id:S.uid++,a:{dev:a,t:ta},b:{dev:b,t:tb},type:ty,label:'',via:[]});
  W(q.id,'b0',k.id,'t0','L1 (marron)');W(q.id,'b1',k.id,'t1','L2 (noir)');W(q.id,'b2',k.id,'t2','L3 (gris)');
  W(q.id,'t0',ps.id,'t0','L1 (marron)');W(ps.id,'t1',k.id,'b3','N (bleu)');W(q.id,'t0',k.id,'t3','L1 (marron)');
- W(pl.id,'a',ps.id,'b0','24V+ (rouge)');W(pl.id,'b',ps.id,'b2','0V (bleu foncé)');
+ W(pl.id,'a',ps.id,'b0','24V (bleu foncé)');W(pl.id,'b',ps.id,'b2','0V (blanc)');
  autoLabels(true);selDoor=null;sel=null;histReset();fit();toast('Exemple chargé : essayez les vues « Schéma électrique », « Porte fermée » et « Porte ouverte », puis l’onglet Contrôles.')}
 
 // ====== NOTE DE CALCUL : dimensionnement avant implantation ======
@@ -2010,12 +2176,12 @@ function simExample(){if(!confirm('Charger l’exemple de simulation (cuve + 2 p
  [cp,di,dq,sv].forEach(d=>{d.x=x;x+=ALL[d.ref].w});
  const m1=P('GV2ME10',90,rl[1]),k1=P('LC1D09BD',150,rl[1]),m2=P('GV2ME08',270,rl[1]),k2=P('LC1D09BD',330,rl[1]);
  W(q1,'b0',ps,'t0','L1 (marron)');W(q1,'b1',ps,'t1','N (bleu)');
- W(ps,'b0',cp,'t0','24V+ (rouge)');W(ps,'b2',cp,'t1','0V (bleu foncé)');
- W(ps,'b2',k1,'b3','0V (bleu foncé)');W(ps,'b2',k2,'b3','0V (bleu foncé)');
- W(dq,'c0',k1,'t3','Signal');W(dq,'c1',k2,'t3','Signal');
+ W(ps,'b0',cp,'t0','24V (bleu foncé)');W(ps,'b2',cp,'t1','0V (blanc)');
+ W(ps,'b2',k1,'b3','0V (blanc)');W(ps,'b2',k2,'b3','0V (blanc)');
+ W(dq,'c0',k1,'t3','Signal (violet)');W(dq,'c1',k2,'t3','Signal (violet)');
  setView('door');const dd=t=>{addDoor(t);return S.door[S.door.length-1]},pbg=dd('pbg'),pbr=dd('pbr'),es=dd('es'),pl1=dd('plg'),pl2=dd('pla'),sgd=dd('sg');pbg.label='S1 MARCHE';pbr.label='S2 ARRÊT';es.label='AU';pl1.label='H1 CYCLE';pl2.label='H2 NIVEAU HAUT';
- W(pbg,'a',ps,'b1','24V+ (rouge)');W(pbg,'b',di,'c0','Signal');W(pbr,'a',ps,'b1','24V+ (rouge)');W(pbr,'b',di,'c1','Signal');W(es,'c0',ps,'b1','24V+ (rouge)');W(es,'c1',di,'c2','Signal');
- W(dq,'c2',pl1,'a','Signal');W(pl1,'b',ps,'b2','0V (bleu foncé)');W(dq,'c3',pl2,'a','Signal');W(pl2,'b',ps,'b2','0V (bleu foncé)');
+ W(pbg,'a',ps,'b1','24V (bleu foncé)');W(pbg,'b',di,'c0','Signal (violet)');W(pbr,'a',ps,'b1','24V (bleu foncé)');W(pbr,'b',di,'c1','Signal (violet)');W(es,'c0',ps,'b1','24V (bleu foncé)');W(es,'c1',di,'c2','Signal (violet)');
+ W(dq,'c2',pl1,'a','Signal (violet)');W(pl1,'b',ps,'b2','0V (blanc)');W(dq,'c3',pl2,'a','Signal (violet)');W(pl2,'b',ps,'b2','0V (blanc)');
  S.wires.forEach(w=>w.via=w.via||[]);
  const d=simD();d.tags=[['S1_Marche','I0.0'],['S2_Arret','I0.1'],['AU_OK','I0.2'],['N_bas','I1.0'],['N_haut','I1.1'],['P1_Remplissage','Q0.0'],['P2_Vidange','Q0.1'],['H1_Cycle','Q0.2'],['H2_Niveau_haut','Q0.3']].map(([name,addr])=>({name,addr,c:''}));
  d.prog=[{id:1,name:'Signalisation [OB1]',nets:[{title:'Voyant cycle en cours',br:[[{t:'no',a:'X1'}],[{t:'no',a:'X2'}],[{t:'no',a:'X3'}]],out:[{t:'coil',a:'H1_Cycle'}]},{title:'Voyant niveau haut',br:[[{t:'no',a:'N_haut'}]],out:[{t:'coil',a:'H2_Niveau_haut'}]}]}];
@@ -2038,19 +2204,19 @@ function polyExample(){if(!confirm('Charger le projet « Préparation de polymè
  const mtb=sq(rl[4],45,Array.from({length:20},(_,j)=>['3208100',(j%4===3)?10:0]));
  mot.forEach(([r,n,i],k)=>{const y=rl[k<3?2:3],[g,c]=sq(y,45+(k%3)*135,[[r,6],['LC1D09BD']]);g.tag='QM'+i;c.tag='KM'+i;g.note=n;c.note=n;K[i]=c;
   [['b0','t0','L1 (marron)'],['b1','t1','L2 (noir)'],['b2','t2','L3 (gris)']].forEach((a,p)=>{W(g,a[0],c,a[1],a[2]);W(rep,'b'+(p*6+k),g,'t'+p,a[2]);const t=mtb[k*4+p];lab(t,'X'+(tbn+k*4+p),'M'+i+' '+['U','V','W'][p]);W(c,'b'+p,t,'b0',a[2])});lab(mtb[k*4+3],'X'+(tbn+k*4+3),'M'+i+' PE');
-  W(dq,'c'+i,c,'t3','Signal');W(ps,'b2',c,'b3','0V (bleu foncé)')});
+  W(dq,'c'+i,c,'t3','Signal (violet)');W(ps,'b2',c,'b3','0V (blanc)')});
  W(rep,'b5',q1,'t0','L1 (marron)');W(rep,'b18',q1,'t1','N (bleu)');
- W(q1,'b0',ps,'t0','L1 (marron)');W(q1,'b1',ps,'t1','N (bleu)');W(ps,'b0',cp,'t0','24V+ (rouge)');W(ps,'b2',cp,'t1','0V (bleu foncé)');
+ W(q1,'b0',ps,'t0','L1 (marron)');W(q1,'b1',ps,'t1','N (bleu)');W(ps,'b0',cp,'t0','24V (bleu foncé)');W(ps,'b2',cp,'t1','0V (blanc)');
  const sens=['Pressostat eau','Niveau prép. 10 %','Niveau prép. 26 %','Niveau prép. 94 %','Stockage bas','Polymère présent'],stb=sq(rl[3],470,Array.from({length:20},(_,j)=>['3208100',(j%3===2&&j<18)?8:(j===17?10:0)]));
- sens.forEach((n,j)=>{const a=stb[j*3],b2=stb[j*3+1],c2=stb[j*3+2],nb=3+j;lab(a,'X'+(40+j*3),n+' +24V');lab(b2,'X'+(41+j*3),n+' signal');lab(c2,'X'+(42+j*3),n+' 0V');W(ps,'b0',a,'b0','24V+ (rouge)');W(b2,'b0',di,'c'+nb,'Signal');W(ps,'b2',c2,'b0','0V (bleu foncé)')});
- lab(stb[18],'X60','EV eau +24V (Q0.0)');lab(stb[19],'X61','EV eau 0V');W(dq,'c0',stb[18],'b0','Signal');W(ps,'b2',stb[19],'b0','0V (bleu foncé)');
+ sens.forEach((n,j)=>{const a=stb[j*3],b2=stb[j*3+1],c2=stb[j*3+2],nb=3+j;lab(a,'X'+(40+j*3),n+' +24V');lab(b2,'X'+(41+j*3),n+' signal');lab(c2,'X'+(42+j*3),n+' 0V');W(ps,'b0',a,'b0','24V (bleu foncé)');W(b2,'b0',di,'c'+nb,'Signal (violet)');W(ps,'b2',c2,'b0','0V (blanc)')});
+ lab(stb[18],'X60','EV eau +24V (Q0.0)');lab(stb[19],'X61','EV eau 0V');W(dq,'c0',stb[18],'b0','Signal (violet)');W(ps,'b2',stb[19],'b0','0V (blanc)');
  setView('door');const dd=(t,l)=>{addDoor(t);const o=S.door[S.door.length-1];o.label=l;return o};
  const sgd=dd('sg','Q0 SECTIONNEUR'),es=dd('es','AU'),pbg=dd('pbg','S1 MARCHE'),pbr=dd('pbr','S2 ARRÊT'),sa=dd('sel','SA AUTO/MANU');sa.on0=true;
  const man=[['Man. EV eau'],['Man. soufflerie'],['Man. agitateur'],['Man. vis doseuse'],['Man. vibreur silo'],['Man. pompe transfert']].map(([l],k)=>dd('pbg','S'+(3+k)+' '+l));
  const pl1=dd('plg','H1 CYCLE'),pl2=dd('plr','H2 DÉFAUT');
- W(pbg,'a',ps,'b1','24V+ (rouge)');W(pbg,'b',di,'c0','Signal');W(pbr,'a',ps,'b1','24V+ (rouge)');W(pbr,'b',di,'c1','Signal');W(es,'c0',ps,'b1','24V+ (rouge)');W(es,'c1',di,'c2','Signal');W(sa,'a',ps,'b1','24V+ (rouge)');W(sa,'b',di,'c9','Signal');
- man.forEach((m,k)=>{W(m,'a',ps,'b1','24V+ (rouge)');W(m,'b',di,'c'+(10+k),'Signal')});
- W(dq,'c6',pl1,'a','Signal');W(pl1,'b',ps,'b2','0V (bleu foncé)');W(dq,'c7',pl2,'a','Signal');W(pl2,'b',ps,'b2','0V (bleu foncé)');
+ W(pbg,'a',ps,'b1','24V (bleu foncé)');W(pbg,'b',di,'c0','Signal (violet)');W(pbr,'a',ps,'b1','24V (bleu foncé)');W(pbr,'b',di,'c1','Signal (violet)');W(es,'c0',ps,'b1','24V (bleu foncé)');W(es,'c1',di,'c2','Signal (violet)');W(sa,'a',ps,'b1','24V (bleu foncé)');W(sa,'b',di,'c9','Signal (violet)');
+ man.forEach((m,k)=>{W(m,'a',ps,'b1','24V (bleu foncé)');W(m,'b',di,'c'+(10+k),'Signal (violet)')});
+ W(dq,'c6',pl1,'a','Signal (violet)');W(pl1,'b',ps,'b2','0V (blanc)');W(dq,'c7',pl2,'a','Signal (violet)');W(pl2,'b',ps,'b2','0V (blanc)');
  const d=simD();d.tags=[['S1_Marche','I0.0'],['S2_Arret','I0.1'],['AU_OK','I0.2'],['Pression_OK','I0.3'],['N_prep_10','I0.4'],['N_prep_26','I0.5'],['N_prep_94','I0.6'],['Stock_bas','I0.7'],['Polymere_present','I1.0'],['Auto','I1.1'],['Man_EV','I1.2'],['Man_Souff','I1.3'],['Man_Agit','I1.4'],['Man_Vis','I1.5'],['Man_Vibr','I1.6'],['Man_Pompe','I1.7'],['EV_Eau','Q0.0'],['Soufflerie','Q0.1'],['Agitateur','Q0.2'],['Vis_doseuse','Q0.3'],['Vibreur_silo','Q0.4'],['Pompe_transfert','Q0.5'],['H1_Cycle','Q0.6'],['H2_Defaut','Q0.7'],['Alarme','M0.0'],['Arret_cycle','M0.1'],['Cmd_Eau','M1.0'],['Cmd_Souff','M1.1'],['Cmd_Agit','M1.2'],['Cmd_Vis','M1.3'],['Cmd_Vibr','M1.4'],['Cmd_Pompe','M1.5']].map(([name,addr])=>({name,addr,c:''}));
  const xs=l=>l.map(a=>[{t:'no',a}]),cmdNet=(t,q,c,m,extra)=>({title:t,br:[[{t:'no',a:c},{t:'no',a:'AU_OK'}],[{t:'no',a:m},{t:'nc',a:'Auto'},{t:'no',a:'AU_OK'}].concat(extra||[])],out:[{t:'coil',a:q}]});
  d.prog=[{id:1,name:'Signalisation [OB1]',nets:[{title:'Voyant cycle en cours (étapes 1 à 6)',br:xs(['X1','X2','X3','X4','X5','X6']),out:[{t:'coil',a:'H1_Cycle'}]},

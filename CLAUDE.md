@@ -28,7 +28,10 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
 - État global `S` = {enc, devs, wires, uid, opts, ducts, door, proj, cabs, cur, custom, prices, margin, links, note, sim},
   sauvegardé dans localStorage (`armoire`, `armoireLib`, `armoirePrices`, `armoireBak`, `armoireHelpSeen`, `armoireTab`).
 - Catalogue `CAT`/`ALL` construit par `add(groupe,item)` ; kinds : gv2, gv2p, ic60, lc1d (P7 = 230 VAC, BD = 24 VDC),
-  psu, cpu, io, ba, tb (borniers), custom, vfd (ATV12/320/630/650), dr (éléments de porte).
+  psu, cpu, io, ba, tb (borniers), custom, vfd (ATV12/320/630/650), dr (éléments de porte),
+  gl (passe-cloisons `PCE(...)` : `gl` diamètre, `cab`, `use` mot/arr/cmd/ins/net, `cores` ; posés le long du bas/haut
+  du coffret `glY`, dessin `glDraw`, props `dest`/`len`/`side`, section « Câbles extérieurs » de `cableCsv`).
+  Répartiteurs `REP(...)` (custom, tagp RD) : Ph+N, N, PE, 24V, 0V, 24V/0V.
   Variantes : ic60 + `sw:1` = interrupteur iSW (pas de déclencheur) ; lc1d + `mod:1,poles` = contacteur modulaire iCT
   (bobine toujours t3/b3, 4e pôle = t4/b4) ; custom + `sub` ('lrd','prd','ipc') = dessin dédié ; vfd + `in1` = entrée 1~.
   Préfixes de repère : `TAGP` par kind, ou `tagp` sur l'article. Groupes du catalogue fermés par défaut (`PALOPEN`).
@@ -45,6 +48,11 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   Édition depuis le schéma : `schPlace` (catalogue → rail libre `freeSpot` en 3D), `schTerm` (câblage via `termClick`),
   `addDoor(t,1)`. Bornes des éléments de porte réorientées pour le schéma par `sT()` (13/11/21/X1 en haut).
   `schOut=true` pendant export/impression (pas de poignées ni de sélection).
+- Types de câbles `WT` : 24V bleu foncé, 0V blanc, Instru 4-20 mA + rouge / 0 V − blanc. Anciens noms migrés par
+  `migS` (WT_OLD) au chargement ; `autoType(label)` choisit le type d'après la borne dans `termClick`.
+- Folios automate : `plcPlan()` → pages {type:'cfg',st} puis {type:'io',m,ch0,ch1} (8 voies) ajoutées APRÈS les `nN`
+  folios normaux (`L.plc[f]`, dessin `plcFolio`, titre `plcTitle`). Les équipements des stations y ont `pos.plc=true`
+  (ni `fol` ni déplacement) ; `L.tf(term)` donne le folio d'une voie c# pour les renvois.
 - Simulation (onglet Simulation, dock `#simdock`) : `SIM` (état d'exécution), `simD()` = S.sim {tags, prog (blocs ladder),
   gr (GRAFCET steps/trs, transition `any:true` = depuis n'importe quelle étape), inst (objets process), strict}.
   `stations()` regroupe CPU + modules Siemens collés et attribue %I/%Q ; `bindings()` déduit du câblage quelles sorties
