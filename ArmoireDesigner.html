@@ -154,7 +154,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:3px 4px;border-bottom:1p
 <div class="tp" data-tab="enc">
  <div class="rg"><div class="rb"><label>Type <select id="etype"><option>Coffret</option><option>Armoire</option></select></label><label>Portes <select id="edoors"><option value="1">1 porte</option><option value="2">2 portes</option></select></label></div><span>Modèle</span></div>
  <div class="rg"><div class="rb"><label>Largeur <input id="ew" type="number" value="600" step="50"> mm</label><label>Hauteur <input id="eh" type="number" value="800" step="50"> mm</label><label>Profondeur <input id="ed" type="number" value="250" step="50"> mm</label></div><span>Dimensions</span></div>
- <div class="rg"><div class="rb"><label>Pas entre rails <input id="ep" type="number" value="200" step="10"> mm</label></div><span>Rails DIN</span></div>
+ <div class="rg"><div class="rb"><label>Pas entre rails <input id="ep" type="number" value="200" step="10"> mm</label><button id="brailadd" title="Ajouter un rail DIN dans le plus grand espace libre">➕ Rail</button><button id="brailauto" title="Revenir aux rails réguliers (pas entre rails, pleine largeur)">↺ Rails auto</button></div><span>Rails DIN</span></div>
 </div>
 <div class="tp" data-tab="wire">
  <div class="rg"><div class="rb"><button id="bautolab" title="Donne un repère W1, W2… aux câbles sans repère">🔢 Repères auto</button><button id="bautolab2" title="Renumérote tous les câbles">🔢 Tout renuméroter</button></div><span>Repères</span></div>
@@ -209,7 +209,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:3px 4px;border-bottom:1p
 <div id="status">Glissez un équipement du catalogue vers un rail DIN. Suppr = supprimer · Ctrl+D = dupliquer · Ctrl+molette = zoom · bouton « Câblage » pour relier les bornes</div>
 
 <script>
-const APP_VER='1.0.10';
+const APP_VER='1.0.11';
 try{document.getElementById('appver').textContent='v'+APP_VER;document.title='Armoire Designer v'+APP_VER}catch(e){}
 // ---------- CATALOGUE (cotes indicatives en mm : à vérifier sur fiche constructeur) ----------
 const GVR=[['01','0,10–0,16',''],['02','0,16–0,25',''],['03','0,25–0,40',''],['04','0,40–0,63',''],['05','0,63–1',''],['06','1–1,6',''],['07','1,6–2,5',''],['08','2,5–4','1,5'],['10','4–6,3','2,2'],['14','6–10','4'],['16','9–14','5,5'],['20','13–18','7,5'],['21','17–23','9'],['22','20–25','11'],['32','24–32','15']];
@@ -315,7 +315,7 @@ const ALL={};CAT.forEach(g=>g.items.forEach(i=>ALL[i.ref]=i));
 
 // ---------- ÉTAT ----------
 let S={enc:{type:'Coffret',w:600,h:800,d:250,pitch:200},devs:[],wires:[],uid:1};
-let sel=null,selW=null,selD=null,ms=new Set(),selDoor=null,wireMode=false,pend=null,mouse=null,zoom=1;const PAD=40,M=25,SC=1.4;var SIM=null;
+let selR=null,sel=null,selW=null,selD=null,ms=new Set(),selDoor=null,wireMode=false,pend=null,mouse=null,zoom=1;const PAD=40,M=25,SC=1.4;var SIM=null;
 const $=id=>document.getElementById(id),svg=$('svg');
 const DS=(o)=>({dx:o.d*0.12,dy:-o.d*0.12});
 
@@ -649,7 +649,7 @@ function drawDuctHandles(){const d=(S.ducts||[]).find(v=>v.id===selD);if(!d)retu
  if(h)hs.push(['a',d.x,d.y+d.h/2],['b',d.x+d.w,d.y+d.h/2]);else hs.push(['a',d.x+d.w/2,d.y],['b',d.x+d.w/2,d.y+d.h]);
  return hs.map(q=>`<rect class="dh" data-id="${d.id}" data-end="${q[0]}" x="${q[1]-3.5}" y="${q[2]-3.5}" width="7" height="7" rx="1" fill="#ffcc00" stroke="#333" stroke-width=".8" style="cursor:${h?'ew-resize':'ns-resize'}"/>`).join('')}
 function ductAt(r){const D=S.ducts||[];for(let i=D.length-1;i>=0;i--){const d=D[i];if(r.x>=d.x&&r.x<=d.x+d.w&&r.y>=d.y&&r.y<=d.y+d.h)return d}return null}
-function startDuctDrag(ev,id){const d=S.ducts.find(v=>v.id===id);if(!d)return;sel=null;selW=null;selD=id;
+function startDuctDrag(ev,id){const d=S.ducts.find(v=>v.id===id);if(!d)return;sel=null;selW=null;selD=id;selR=null;
  const p=pt(ev),ox=p.x-d.x,oy=p.y-d.y,e=S.enc;render();
  const mv=q=>{const r=pt(q);d.x=Math.max(M,Math.min(e.w-M-d.w,Math.round((r.x-ox)/5)*5));d.y=Math.max(M,Math.min(e.h-M-d.h,Math.round((r.y-oy)/5)*5));render()};
  const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up)};
@@ -671,7 +671,7 @@ function bestInsert(w,L,id){const a=wend(w.a),b=wend(w.b);if(!ROUTER||!a||!b)ret
  for(let k=0;k<=L.length;k++){const t=L.slice(0,k).concat(id,L.slice(k)),r=ROUTER.chainFor(a,b,t.map(ix).filter(i=>i>=0));if(r.chain&&r.cost<=bc+0.5){bc=r.cost;best=k}}
  return L.slice(0,best).concat(id,L.slice(best))}
 function startWireDrag(ev,wid){const w=S.wires.find(v=>v.id===wid);if(!w)return;
- const p0={x:ev.clientX,y:ev.clientY};let moved=false;selW=wid;sel=null;selD=null;selDoor=null;
+ const p0={x:ev.clientX,y:ev.clientY};let moved=false;selW=wid;sel=null;selD=null;selDoor=null;selR=null;
  const mv=q=>{if(!moved){if(Math.hypot(q.clientX-p0.x,q.clientY-p0.y)<4)return;moved=true;render()}
   const d=ductAt(pt(q));svg.querySelectorAll('.duct').forEach(el=>el.classList.toggle('drop',!!d&&+el.dataset.id===d.id));
   hoverInfo(d?'Relâchez : ajoute la goulotte G'+(S.ducts.indexOf(d)+1)+' au trajet de ce câble':'Déposez sur une goulotte pour l’ajouter au trajet')};
@@ -974,7 +974,7 @@ function bornSvg(L,p){const ds=p.st.devs.slice(p.k*BPER,(p.k+1)*BPER),cw=Math.mi
 function implSvg(){const e=S.enc,W=e.w,H=e.h,sv={sel,selW,selD,selDoor,m:[...ms],vm:viewMode};let inner='';
  sel=null;selW=null;selD=null;selDoor=null;ms.clear();viewMode='3d';
  try{inner+=`<rect width="${W}" height="${H}" fill="#f1f2f3" stroke="#111" stroke-width="2.5"/><rect x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" fill="#fff" stroke="#555" stroke-width="1"/>`;
-  rails().forEach(y=>{inner+=`<rect x="${RAIL_X}" y="${y-17.5}" width="${W-M-4-RAIL_X}" height="35" fill="#e3e5e7" stroke="#80858a" stroke-width=".6"/>`});
+  railObjs().forEach(r=>{inner+=`<rect x="${r.x1}" y="${r.y-17.5}" width="${r.x2-r.x1}" height="35" fill="#e3e5e7" stroke="#80858a" stroke-width=".6"/>`});
   inner+=drawDucts();S.devs.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(d=>{inner+=drawDev(d)});
   S.devs.forEach(d=>{const it=ALL[d.ref];if(it.kind==='tb')return;inner+=`<text x="${d.x+it.w/2}" y="${d.y-4}" font-size="11" text-anchor="middle" font-family="Arial" fill="#111" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3">-${esc(d.tag||'')}</text>`})}
  finally{sel=sv.sel;selW=sv.selW;selD=sv.selD;selDoor=sv.selDoor;sv.m.forEach(x=>ms.add(x));viewMode=sv.vm}
@@ -985,7 +985,7 @@ function implSvg(){const e=S.enc,W=e.w,H=e.h,sv={sel,selW,selD,selDoor,m:[...ms]
  const yd=Y(0)-18,xd=X(0)-26;
  g+=LN(`M${X(0)} ${yd}H${X(W)}M${X(0)} ${yd-6}V${Y(0)-2}M${X(W)} ${yd-6}V${Y(0)-2}`+ar(X(0),yd,1,0)+ar(X(W),yd,-1,0),.7)+TX((X(0)+X(W))/2,yd-4,W+' mm',9,'#111','middle','700');
  g+=LN(`M${xd} ${Y(0)}V${Y(H)}M${xd-6} ${Y(0)}H${X(0)-2}M${xd-6} ${Y(H)}H${X(0)-2}`+ar(xd,Y(0),0,1)+ar(xd,Y(H),0,-1),.7)+TV(xd-4,(Y(0)+Y(H))/2,H+' mm',9,'#111','middle','700');
- rails().forEach((r,i)=>{g+=LN(`M${X(W)+4} ${Y(r)}H${X(W)+46}`,.5,'#555','3 2')+TX(X(W)+50,Y(r)+3,'Rail '+(i+1)+' : '+Math.round(r)+' mm du haut',7,'#111','start')});
+ railObjs().forEach((R,i)=>{const r=R.y,part=R.x1>RX1()+1||R.x2<RX2()-1;g+=LN(`M${X(R.x2)+4} ${Y(r)}H${X(W)+46}`,.5,'#555','3 2')+TX(X(W)+50,Y(r)+3,'Rail '+(i+1)+' : '+Math.round(r)+' mm du haut'+(part?' · L = '+Math.round(R.x2-R.x1)+' mm':''),7,'#111','start')});
  const used=[...new Set((S.ducts||[]).map(d=>DCOL[d.col]?d.col:'gris'))];
  if(used.length>1||used[0]!=='gris'){let ly=Y(H)-40-used.length*12;g+=TX(X(W)+50,ly,'Goulottes',7.5,'#111','start','700');used.forEach(k=>{ly+=12;const c=DCOL[k];g+=`<rect x="${X(W)+50}" y="${ly-7}" width="16" height="8" fill="${c[1]}" stroke="${c[2]}" stroke-width=".6"/>`+TX(X(W)+71,ly,c[0],7,'#111','start')})}
  return g+TX(X(W)+50,Y(H)-14,S.enc.type+' '+W+' × '+H+' × '+e.d+' mm',7.5,'#111','start','700')+TX(X(W)+50,Y(H)-3,'Profondeur : '+e.d+' mm · '+S.devs.length+' équipement(s)',7,'#111','start')}
@@ -1136,8 +1136,8 @@ function schTerm(ev,did,tid){ev.stopPropagation();ev.preventDefault();const sv=v
 // Emplacement libre sur les rails de l'armoire pour un équipement ajouté depuis le schéma
 function freeSpot(it){const e=S.enc,x1=e.w-M-4-it.w;
  if(it.kind==='gl'){const o=S.devs.filter(v=>ALL[v.ref].kind==='gl'&&v.side!=='h').map(v=>[v.x,v.x+ALL[v.ref].w]).sort((a,b)=>a[0]-b[0]);let x=M+4;for(const [a,b] of o){if(x+it.w+3<=a)break;x=Math.max(x,b+3)}return x<=e.w-M-2-it.w?{x,y:e.h-M-8}:null}
- for(const r of rails()){const occ=S.devs.filter(o=>Math.abs(o.y+ALL[o.ref].h/2-r)<12).map(o=>[o.x,o.x+ALL[o.ref].w]).sort((a,b)=>a[0]-b[0]);
-  let x=RAIL_X+2;for(const [a,b] of occ){if(x+it.w<=a)break;x=Math.max(x,b)}if(x<=x1)return {x:Math.round(x),y:Math.round(r-it.h/2)}}
+ for(const R of railObjs()){const r=R.y,occ=S.devs.filter(o=>Math.abs(o.y+ALL[o.ref].h/2-r)<12).map(o=>[o.x,o.x+ALL[o.ref].w]).sort((a,b)=>a[0]-b[0]);
+  let x=R.x1+2;for(const [a,b] of occ){if(x+it.w<=a)break;x=Math.max(x,b)}if(x<=R.x2-it.w)return {x:Math.round(x),y:Math.round(r-it.h/2)}}
  return null}
 function schPlace(ref,ev){const it=ALL[ref],sp=freeSpot(it);
  const d={id:S.uid++,ref,x:sp?sp.x:Math.round(S.enc.w/2-it.w/2),y:sp?sp.y:Math.round(S.enc.h/2-it.h/2),tag:nextTag(it),ph:it.ph,note:''};if(!sp)snap(d);
@@ -1299,7 +1299,55 @@ function folModal(){const L=layoutSch(),n=L.nN,ds=schDevs().filter(d=>L.pos[d.id
     schFreeze();ch.forEach(s=>{const o=schObj(+s.dataset.id);if(o){o.fol=+s.value;delete o.sp}});O().folN=Math.max(O().folN|0,...ch.map(s=>+s.value));render()}},{t:'Annuler',f:()=>{}}])}
 
 // ---------- RENDU ----------
-function rails(){const e=S.enc,n=Math.max(1,Math.floor((e.h-2*M)/e.pitch)),y0=M+(e.h-2*M-n*e.pitch)/2+e.pitch/2;return Array.from({length:n},(_,i)=>y0+i*e.pitch)}
+// ---- rails DIN : automatiques (pas régulier, pleine largeur) tant que S.rails n'existe pas ; sinon S.rails = [{id,y,x1,x2}]
+function railsAuto(){const e=S.enc,n=Math.max(1,Math.floor((e.h-2*M)/e.pitch)),y0=M+(e.h-2*M-n*e.pitch)/2+e.pitch/2;return Array.from({length:n},(_,i)=>y0+i*e.pitch)}
+const RX1=()=>RAIL_X,RX2=()=>S.enc.w-M-4;
+function railObjs(){if(Array.isArray(S.rails)&&S.rails.length)return S.rails.slice().sort((a,b)=>a.y-b.y);
+ return railsAuto().map((y,i)=>({id:-(i+1),y,x1:RX1(),x2:RX2(),auto:1}))}
+function rails(){return railObjs().map(r=>r.y)}
+function railNear(cy){const R=railObjs();let b=R[0];R.forEach(r=>{if(Math.abs(r.y-cy)<Math.abs(b.y-cy))b=r});return b}
+function railsCustom(){if(!(Array.isArray(S.rails)&&S.rails.length))S.rails=railsAuto().map(y=>({id:S.uid++,y:Math.round(y),x1:RX1(),x2:RX2()}));return S.rails}
+function railFit(){if(!Array.isArray(S.rails))return;const e=S.enc;S.rails.forEach(r=>{r.x2=Math.min(r.x2,RX2());r.x1=Math.max(RX1(),Math.min(r.x1,r.x2-40));r.y=Math.max(M+20,Math.min(e.h-M-20,r.y))})}
+function railDevs(r){return S.devs.filter(d=>ALL[d.ref]&&ALL[d.ref].kind!=='gl'&&railNear(d.y+ALL[d.ref].h/2).id===r.id)}
+// rail modifiable (convertit les rails automatiques en rails du projet au premier changement)
+function railGet(id){if(id<0){const i=-id-1;railsCustom();return S.rails.slice().sort((a,b)=>a.y-b.y)[i]}return (S.rails||[]).find(r=>r.id===id)}
+function drawRailHandles(){if(selR==null||sel!=null||selW!=null||selD!=null)return '';const R=railObjs().find(r=>r.id===selR);if(!R)return '';
+ return [['a',R.x1],['b',R.x2]].map(q=>`<rect class="rh" data-id="${R.id}" data-end="${q[0]}" x="${q[1]-4}" y="${R.y-9}" width="8" height="18" rx="1.5" fill="#ffcc00" stroke="#333" stroke-width=".8" style="cursor:ew-resize"/>`).join('')}
+function startRailDrag(ev,id){const R0=railObjs().find(r=>r.id===id);if(!R0)return;const mem=railDevs(R0);let r=null;
+ sel=null;selW=null;selD=null;selDoor=null;ms.clear();selR=id;const p=pt(ev),y0=Math.round(R0.y),st=mem.map(d=>d.y),e=S.enc;let moved=false;render();
+ const mv=q=>{const c=pt(q);const ny=Math.max(M+20,Math.min(e.h-M-20,Math.round((y0+c.y-p.y)/5)*5));if(ny===(r?r.y:y0))return;if(!r){r=railGet(id);if(!r)return;selR=r.id}moved=true;const dy=ny-y0;r.y=ny;mem.forEach((d,i)=>d.y=st[i]+dy);check();render()};
+ const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);if(moved){mem.forEach(snap);check();render()}};
+ window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up)}
+function startRailResize(ev,id,end){const R0=railObjs().find(r=>r.id===id);if(!R0)return;const mem=railDevs(R0),r=railGet(id);if(!r)return;selR=r.id;
+ const mv=q=>{const x=Math.round(pt(q).x/5)*5;if(end==='a')r.x1=Math.max(RX1(),Math.min(r.x2-60,x));else r.x2=Math.min(RX2(),Math.max(r.x1+60,x));mem.forEach(snap);check();render()};
+ const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up)};
+ window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up)}
+// rail ajouté au milieu du plus grand espace libre (ou sous le rail `after`)
+function addRail(after){const e=S.enc,R=railObjs(),top=M+20,bot=e.h-M-20;let gaps=[];
+ const ys=[top].concat(R.map(r=>r.y),[bot]);for(let i=0;i<ys.length-1;i++)gaps.push([ys[i],ys[i+1],i]);
+ if(after){const i=R.findIndex(r=>r.id===after.id);gaps=gaps.filter(g=>g[2]===i+1)}
+ const g=gaps.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0],edge=g&&(g[0]===top||g[1]===bot),need=edge?50:80;
+ if(!g||g[1]-g[0]<need){toast('Plus de place pour un rail ici : rapprochez ou supprimez un rail, ou agrandissez le coffret.');return}
+ let y=g[0]===top&&R.length?Math.max(top,g[1]-e.pitch):g[1]===bot&&R.length?Math.min(bot,g[0]+e.pitch):(g[0]+g[1])/2;
+ railsCustom();const n={id:S.uid++,y:Math.round(y/5)*5,x1:RX1(),x2:RX2()};S.rails.push(n);
+ sel=null;selW=null;selD=null;selDoor=null;ms.clear();selR=n.id;if(!is3())setView('3d');check();render();toast('Rail ajouté à '+n.y+' mm du haut. Glissez-le pour le placer.')}
+function railDel(id){const R=railObjs();if(R.length<2){toast('Il faut au moins un rail.');return}const R0=R.find(r=>r.id===id);if(!R0)return;const mem=railDevs(R0);
+ if(mem.length&&!confirm(mem.length+' équipement(s) sont posés sur ce rail. Supprimer le rail et les déplacer sur le rail le plus proche ?'))return;
+ const r=railGet(id);S.rails=S.rails.filter(x=>x!==r);mem.forEach(snap);selR=null;check();render()}
+function renderRailProps(R){const L=railObjs(),i=L.findIndex(r=>r.id===R.id),pv=L[i-1],nx=L[i+1],mem=railDevs(R),occ=mem.reduce((t,d)=>t+ALL[d.ref].w,0),len=R.x2-R.x1;
+ $('props').innerHTML=`<b>Rail DIN R${i+1}</b> <small style="color:#8d98a5">(${R.auto?'automatique':'placé à la main'})</small>
+  <div class="f">Position de l’axe (mm depuis le haut)<input id="ry" type="number" step="5" value="${Math.round(R.y)}"></div>
+  <div style="color:#8d98a5;font-size:12px;margin:-2px 0 6px">${pv?'Écart avec R'+i+' : <b>'+Math.round(R.y-pv.y)+' mm</b>':'Premier rail'}${nx?' · avec R'+(i+2)+' : <b>'+Math.round(nx.y-R.y)+' mm</b>':''}</div>
+  <div class="f">Début X / longueur (mm)<div style="display:flex;gap:6px"><input id="rx" type="number" step="5" value="${Math.round(R.x1)}"><input id="rl" type="number" step="5" min="60" value="${Math.round(len)}"></div></div>
+  <div style="color:#8d98a5;font-size:12px;margin:-2px 0 6px">${mem.length} équipement(s) · occupation ${Math.round(occ)} / ${Math.round(len)} mm (${Math.round(occ/len*100)} %)</div>
+  <div style="display:flex;flex-wrap:wrap;gap:4px"><button id="rfull">↔ Pleine largeur</button><button id="radd">➕ Rail en dessous</button><button id="rdel">🗑 Supprimer</button></div>
+  <p style="color:#8d98a5;font-size:12px">Glissez le rail pour le monter ou le descendre : les équipements posés dessus suivent. Les poignées jaunes aux extrémités le raccourcissent ou l’allongent. <b>↺ Rails auto</b> (onglet Coffret) revient aux rails réguliers.</p>`;
+ const ed=f=>{const r=railGet(R.id);if(!r)return;selR=r.id;const y0=r.y,st=mem.map(d=>d.y);f(r);const dy=r.y-y0;mem.forEach((d,k)=>d.y=st[k]+dy);mem.forEach(snap);check();render()};
+ $('ry').onchange=()=>ed(r=>{r.y=Math.max(M+20,Math.min(S.enc.h-M-20,Math.round(+$('ry').value||r.y)))});
+ $('rx').onchange=()=>ed(r=>{const l=r.x2-r.x1;r.x1=Math.max(RX1(),Math.min(RX2()-60,Math.round(+$('rx').value||0)));r.x2=Math.min(RX2(),r.x1+l)});
+ $('rl').onchange=()=>ed(r=>{r.x2=Math.min(RX2(),r.x1+Math.max(60,Math.round(+$('rl').value||60)))});
+ $('rfull').onclick=()=>ed(r=>{r.x1=RX1();r.x2=RX2()});
+ $('radd').onclick=()=>addRail(R);$('rdel').onclick=()=>railDel(R.id)}
 function render(){
  if(viewMode==='sch'){drawSch();renderProps();renderBom();localStorage.setItem('armoire',JSON.stringify(S));return}
  if(viewMode==='door'){drawDoor();renderProps();renderBom();return}
@@ -1311,15 +1359,16 @@ function render(){
  <polygon points="0,0 ${W},0 ${W-M},${M} ${M},${M}" fill="#d0d4d8"/><polygon points="0,0 ${M},${M} ${M},${H-M} 0,${H}" fill="#a2a8ae"/>
  <polygon points="${W},0 ${W},${H} ${W-M},${H-M} ${W-M},${M}" fill="#6f757c"/><polygon points="0,${H} ${W},${H} ${W-M},${H-M} ${M},${H-M}" fill="#8b9197"/>
  <rect x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" fill="#e9e6df" stroke="#999" stroke-width=".6"/>`;
- rl.forEach(y=>{
-  g+=`<rect x="${RAIL_X}" y="${y-17.5}" width="${W-M-4-RAIL_X}" height="35" fill="#c3c7cb" stroke="#80858a" stroke-width=".5"/><rect x="${RAIL_X}" y="${y-5}" width="${W-M-4-RAIL_X}" height="10" fill="#9ca1a6"/>`;
-  for(let k=RAIL_X+10;k<W-M-10;k+=25)g+=`<rect x="${k}" y="${y-2}" width="14" height="4" rx="2" fill="#5d6268"/>`;
- });
  g+=drawDucts();
+ railObjs().forEach((r,ri)=>{const y=r.y,a=r.x1,L=r.x2-r.x1,sl=selR!=null&&r.id===selR;
+  g+=`<g class="rail" data-id="${r.id}" style="cursor:${wireMode?'default':'ns-resize'}"><rect x="${a}" y="${y-17.5}" width="${L}" height="35" fill="${sl?'#d6dde6':'#c3c7cb'}" stroke="${sl?'#ffcc00':'#80858a'}" stroke-width="${sl?1.6:.5}"/><rect x="${a}" y="${y-5}" width="${L}" height="10" fill="#9ca1a6"/>`;
+  for(let k=a+10;k<r.x2-14;k+=25)g+=`<rect x="${k}" y="${y-2}" width="14" height="4" rx="2" fill="#5d6268"/>`;
+  g+=`<text x="${a-3}" y="${y+3}" font-size="8" text-anchor="end" fill="${sl?'#b8860b':'#555'}" font-family="Segoe UI,Arial" pointer-events="none">R${ri+1}</text></g>`;
+ });
  if(viewMode==='open')g+=drawOpenDoors();
  g+=txt(W/2,-8,`${e.type} ${W}×${H}×${e.d} mm`,10,'#aab',0)+`</g><g transform="translate(${ox},${oy})">`;
  S.devs.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(d=>g+=drawDev(d)+simOv(d));
- g+=stFrames()+drawWires()+drawTerms()+drawDuctHandles();
+ g+=stFrames()+drawWires()+drawTerms()+drawDuctHandles()+drawRailHandles();
  svg.innerHTML=g+'</g>';
  svg.querySelectorAll('.dev').forEach(el=>el.addEventListener('pointerdown',ev=>startDrag(ev,+el.dataset.id)));
  svg.querySelectorAll('.term').forEach(el=>el.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();if(wireMode)termClick(+el.dataset.d,el.dataset.t);else if(el.dataset.door){selDoor=+el.dataset.d;sel=null;render()}else startDrag(ev,+el.dataset.d)}));
@@ -1327,6 +1376,8 @@ function render(){
  svg.querySelectorAll('.whit').forEach(el=>el.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();startWireDrag(ev,+el.dataset.wid)}));
  svg.querySelectorAll('.duct .dr').forEach(el=>el.addEventListener('pointerdown',ev=>{if(wireMode)return;ev.stopPropagation();ev.preventDefault();startDuctDrag(ev,+el.parentNode.dataset.id)}));
  svg.querySelectorAll('.dh').forEach(el=>el.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();startDuctResize(ev,+el.dataset.id,el.dataset.end)}));
+ svg.querySelectorAll('.rail').forEach(el=>el.addEventListener('pointerdown',ev=>{if(wireMode)return;ev.stopPropagation();ev.preventDefault();startRailDrag(ev,+el.dataset.id)}));
+ svg.querySelectorAll('.rh').forEach(el=>el.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();startRailResize(ev,+el.dataset.id,el.dataset.end)}));
  renderProps();renderBom();localStorage.setItem('armoire',JSON.stringify(S));
 }
 
@@ -1337,10 +1388,9 @@ function snap(d){
   const o=S.devs.filter(v=>v.id!==d.id&&ALL[v.ref]&&ALL[v.ref].kind==='gl'&&(v.side||'b')===(d.side||'b')).sort((a,b)=>a.x-b.x);
   for(let k=0;k<o.length+1;k++){const h=o.find(v=>d.x<v.x+ALL[v.ref].w+2&&d.x+it.w+2>v.x);if(!h)break;d.x=h.x+ALL[h.ref].w+3}
   d.x=Math.min(d.x,e.w-M-2-it.w);return}
- const it=ALL[d.ref],e=S.enc,rl=rails();let cy=d.y+it.h/2,best=rl[0];
- rl.forEach(r=>{if(Math.abs(r-cy)<Math.abs(best-cy))best=r});
- d.y=Math.round(best-it.h/2);
- const cl=v=>Math.max(RAIL_X+2,Math.min(e.w-M-4-it.w,Math.round(v)));
+ const it=ALL[d.ref],R=railNear(d.y+it.h/2);
+ d.y=Math.round(R.y-it.h/2);
+ const cl=v=>Math.max(R.x1+2,Math.min(R.x2-it.w,Math.round(v)));
  d.x=cl(d.x);
  let bx=null,bd=7;
  S.devs.forEach(o=>{if(o.id===d.id)return;const oi=ALL[o.ref];if(Math.abs((o.y+oi.h/2)-(d.y+it.h/2))>12)return;
@@ -1351,14 +1401,14 @@ function check(){S.devs.forEach(a=>{a.bad=S.devs.some(b=>b!==a&&Math.abs(a.y-b.y
 function pt(ev){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return{x:q.x-PAD-OFF().l,y:q.y-PAD}}
 function place(ref,p){if(!is3())setView('3d');const it=ALL[ref];const d={id:S.uid++,ref,x:p.x-it.w/2,y:p.y-it.h/2,tag:nextTag(it),ph:it.ph,note:''};snap(d);S.devs.push(d);sel=d.id;selD=null;selDoor=null;check();render()}
 let drag=null;
-function startDrag(ev,id){ev.preventDefault();selW=null;selD=null;selDoor=null;
+function startDrag(ev,id){ev.preventDefault();selW=null;selD=null;selDoor=null;selR=null;
  if(wireMode){sel=id;render();return}
  if(ev.shiftKey){const g=grp();if(g.has(id)){ms.delete(id);if(sel===id)sel=null}else{if(sel!=null)ms.add(sel);sel=id}render();return}
  const g0=grp();if(!g0.has(id)||g0.size<2){ms.clear();sel=id}else if(sel!==id){if(sel!=null)ms.add(sel);ms.delete(id);sel=id}
  const G=S.devs.filter(v=>grp().has(v.id)),d=S.devs.find(v=>v.id===id),p=pt(ev),st=G.map(o=>({x:o.x,y:o.y})),x0=d.x,y0=d.y;
  drag={d,ox:p.x-d.x,oy:p.y-d.y};render();
  const mv=e=>{const q=pt(e);
-  if(G.length>1){const dx=Math.round(q.x-drag.ox-x0),dy=q.y-drag.oy-y0;G.forEach((m,i)=>{m.x=Math.max(RAIL_X+2,Math.min(S.enc.w-M-4-ALL[m.ref].w,st[i].x+dx));m.y=st[i].y+dy;snapY(m)})}
+  if(G.length>1){const dx=Math.round(q.x-drag.ox-x0),dy=q.y-drag.oy-y0;G.forEach((m,i)=>{m.x=st[i].x+dx;m.y=st[i].y+dy;snapY(m)})}
   else{d.x=q.x-drag.ox;d.y=q.y-drag.oy;snap(d)}
   check();render()};
  const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);drag=null};
@@ -1367,7 +1417,7 @@ svg.addEventListener('dragover',e=>e.preventDefault());
 svg.addEventListener('drop',e=>{e.preventDefault();const r=e.dataTransfer.getData('text/plain');if(!ALL[r])return;if(viewMode==='sch'){schPlace(r,e);return}if(!is3())return;place(r,pt(e))});
 svg.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.dev'))return;
  if(viewMode==='door'){selDoor=null;render();return}
- sel=null;selW=null;selD=null;selDoor=null;schSel=null;pend=null;if(!e.shiftKey)ms.clear();render();
+ sel=null;selW=null;selD=null;selDoor=null;selR=null;schSel=null;pend=null;if(!e.shiftKey)ms.clear();render();
  if(!is3()||wireMode)return;
  const p0=pt(e);let band=null,moved=false;
  const mv=q=>{const p=pt(q);if(!moved&&Math.hypot(p.x-p0.x,p.y-p0.y)<4)return;moved=true;
@@ -1381,6 +1431,7 @@ svg.addEventListener('pointermove',e=>{if(!pend)return;mouse=pt(e);const rb=$('r
 window.addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(document.activeElement.tagName))return;
  if(e.key==='Escape'){pend=null;render()}
  if(e.key==='Delete'&&selD){delDuct(selD);return}
+ if(e.key==='Delete'&&selR!=null&&sel==null&&selW==null&&is3()){railDel(selR);return}
  if(e.key==='Delete'&&selW){S.wires=S.wires.filter(w=>w.id!==selW);selW=null;render()}
  if(e.key==='Delete'&&sel){delDev(sel);sel=null;check();render()}
 });
@@ -1413,6 +1464,7 @@ function renderProps(){
   $('dx').onchange=()=>{du.x=+$('dx').value||0;up()};$('dy').onchange=()=>{du.y=+$('dy').value||0;up()};
   $('drot').onclick=()=>{const cx=du.x+du.w/2,cy=du.y+du.h/2,w=du.w;du.w=du.h;du.h=w;du.x=Math.round((cx-du.w/2)/5)*5;du.y=Math.round((cy-du.h/2)/5)*5;up()};
   $('ddel').onclick=()=>delDuct(du.id);return}
+ if(selR!=null&&sel==null&&selW==null){const R=railObjs().find(r=>r.id===selR);if(R){renderRailProps(R);return}selR=null}
  const wr=S.wires.find(v=>v.id===selW);
  if(wr){$('props').innerHTML=`<b>Câble ${wr.label||'#'+wr.id}</b><br><small style="color:#8d98a5">${wireDesc(wr)}</small>
  <div class="f">Type<select id="wt2">${Object.keys(WT).map(k=>`<option ${k===wr.type?'selected':''}>${k}</option>`).join('')}</select></div>
@@ -1456,15 +1508,19 @@ function thumb(it){const dx=DS(it).dx,dy=DS(it).dy,dv={id:0,ref:it.ref,x:3,y:3-d
 $('q').addEventListener('input',renderPal);
 
 // ---------- BARRE D'OUTILS ----------
-['ew','eh','ed','ep'].forEach(id=>$(id).addEventListener('change',()=>{const e=S.enc;e.w=+$('ew').value;e.h=+$('eh').value;e.d=+$('ed').value;e.pitch=+$('ep').value;S.devs.forEach(snap);check();render()}));
-$('etype').addEventListener('change',()=>{const a=$('etype').value==='Armoire';S.enc.type=$('etype').value;$('ew').value=S.enc.w=a?800:600;$('eh').value=S.enc.h=a?2000:800;$('ed').value=S.enc.d=a?400:250;$('ep').value=S.enc.pitch=a?250:200;S.ducts=seedDucts();S.wires.forEach(w=>w.via=null);S.devs.forEach(snap);check();fit()});
+['ew','eh','ed','ep'].forEach(id=>$(id).addEventListener('change',()=>{const e=S.enc;e.w=+$('ew').value;e.h=+$('eh').value;e.d=+$('ed').value;
+ if(id==='ep'&&Array.isArray(S.rails)&&+$('ep').value!==e.pitch&&confirm('Les rails ont été placés à la main. Les remplacer par des rails réguliers espacés de '+$('ep').value+' mm ?'))delete S.rails;
+ e.pitch=+$('ep').value;railFit();S.devs.forEach(snap);check();render()}));
+$('brailadd').onclick=()=>addRail();
+$('brailauto').onclick=()=>{if(!Array.isArray(S.rails)){toast('Les rails sont déjà automatiques.');return}if(!confirm('Revenir aux rails réguliers (pas de '+S.enc.pitch+' mm, pleine largeur) ? Les équipements seront reposés sur le rail le plus proche.'))return;delete S.rails;selR=null;S.devs.forEach(snap);check();render()};
+$('etype').addEventListener('change',()=>{const a=$('etype').value==='Armoire';delete S.rails;selR=null;S.enc.type=$('etype').value;$('ew').value=S.enc.w=a?800:600;$('eh').value=S.enc.h=a?2000:800;$('ed').value=S.enc.d=a?400:250;$('ep').value=S.enc.pitch=a?250:200;S.ducts=seedDucts();S.wires.forEach(w=>w.via=null);S.devs.forEach(snap);check();fit()});
 function fit(){const v=$('view'),D=dims();zoom=Math.min((v.clientWidth-20)/(D.w*D.sc),(v.clientHeight-20)/(D.h*D.sc));render()}
 $('fit').onclick=fit;$('zin').onclick=()=>{zoom*=1.2;render()};$('zout').onclick=()=>{zoom/=1.2;render()};
 $('bnew').onclick=newProject;
 function newProject(){if(!confirm('Nouveau projet : tout effacer (appareils, câbles, éléments de porte, nom et infos du projet) ?'))return;
  try{if(SIM&&SIM.run)simPause()}catch(e){}
  const e0=S.enc||{};S={enc:{type:e0.type||'Coffret',w:e0.w||600,h:e0.h||800,d:e0.d||250,pitch:e0.pitch||200},devs:[],wires:[],door:[],uid:1,cabs:[{name:'Coffret 1'}],cur:0};
- ensureDucts();sel=null;selW=null;selD=null;selDoor=null;schSel=null;schF=0;ms.clear();pend=null;try{simStop()}catch(e){}sync();histReset();fit();toast('Nouveau projet.')}
+ ensureDucts();sel=null;selW=null;selD=null;selDoor=null;selR=null;schSel=null;schF=0;ms.clear();pend=null;try{simStop()}catch(e){}sync();histReset();fit();toast('Nouveau projet.')}
 function dl(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()}
 $('bsave').onclick=()=>dl('armoire.json',JSON.stringify(S,null,1),'application/json');
 $('bload').onclick=()=>$('fl').click();
@@ -1528,7 +1584,7 @@ const _render=render;render=function(){_render();histSoon();renderCabs()};
 // ---------- édition : groupe, copier-coller, alignement ----------
 let CLIP=null;
 const groupDevs=()=>{const g=grp();return S.devs.filter(d=>g.has(d.id))};
-function snapY(m){if(ALL[m.ref].kind==='gl'){m.y=glY(m);return}const rl=rails(),it=ALL[m.ref],cy=m.y+it.h/2;let b=rl[0];rl.forEach(r=>{if(Math.abs(r-cy)<Math.abs(b-cy))b=r});m.y=Math.round(b-it.h/2)}
+function snapY(m){if(ALL[m.ref].kind==='gl'){m.y=glY(m);return}const it=ALL[m.ref],R=railNear(m.y+it.h/2);m.y=Math.round(R.y-it.h/2);m.x=Math.max(R.x1+2,Math.min(R.x2-it.w,m.x))}
 function railOfDev(d){const rl=rails(),cy=d.y+ALL[d.ref].h/2;let b=0;rl.forEach((r,i)=>{if(Math.abs(r-cy)<Math.abs(rl[b]-cy))b=i});return b}
 function copySel(){const ds=groupDevs();if(!ds.length){toast('Sélectionnez d’abord un ou plusieurs équipements.');return false}
  const ids=new Set(ds.map(d=>d.id));CLIP={devs:JSON.parse(JSON.stringify(ds)),wires:JSON.parse(JSON.stringify(S.wires.filter(w=>ids.has(w.a.dev)&&ids.has(w.b.dev))))};
@@ -1672,7 +1728,7 @@ function runChecks(){const R=[],add=(s,t)=>R.push([s,t]);const C=connMap();
   [[da,a,w.a],[db,b,w.b]].forEach(([d,t,e])=>{const dm=domOf(d,t);if(cw&&dm&&cw!==dm&&cw!=='NET'&&dm!=='NET')add('err',`Câble ${w.label||'#'+w.id} (${w.type}) sur ${devLabel(d.id)}:${t.label} — tension incompatible (${cw==='AC'?'puissance 230/400 V':'24 V DC'} sur une borne ${dm==='AC'?'230/400 V':'24 V DC'}).`)});
   if(a===b)add('err',`Câble ${w.label||'#'+w.id} relie une borne à elle-même.`)});
  Object.entries(C).forEach(([k,n])=>{if(n>2){const [id,t]=k.split('|');add('warn',`${devLabel(+id)}:${t} porte ${n} câbles (maximum conseillé : 2).`)}});
- const usable=S.enc.w-M-4-RAIL_X-2,rl=rails();rl.forEach((r,i)=>{const ds=S.devs.filter(d=>railOfDev(d)===i);if(!ds.length)return;const u=ds.reduce((s,d)=>s+ALL[d.ref].w,0),p=u/usable;
+ const RO=railObjs(),rl=rails();rl.forEach((r,i)=>{const usable=RO[i].x2-RO[i].x1-2;const ds=S.devs.filter(d=>railOfDev(d)===i);if(!ds.length)return;const u=ds.reduce((s,d)=>s+ALL[d.ref].w,0),p=u/usable;
   if(p>.9)add('warn',`Rail ${i+1} rempli à ${Math.round(p*100)} % (${Math.round(u)} / ${Math.round(usable)} mm).`);else add('ok',`Rail ${i+1} : ${Math.round(p*100)} % utilisé (${Math.round(usable-u)} mm libres).`)});
  const ps=S.devs.filter(d=>ALL[d.ref].kind==='psu'),cap=ps.reduce((s,d)=>s+(amps(ALL[d.ref].name)||amps(ALL[d.ref].desc)),0),load=S.devs.reduce((s,d)=>s+i24Of(ALL[d.ref]),0);
  if(load>0||ps.length){if(!ps.length&&load>0)add('warn',`Consommation 24 V estimée ${load.toFixed(2)} A mais aucune alimentation 24 V dans ce coffret.`);
@@ -1795,8 +1851,8 @@ function renderGroupProps(){const n=grp().size;$('props').innerHTML=`<b>${n} éq
  $('g_al').onclick=alignRail;$('g_pk').onclick=packSel;$('g_ds').onclick=distSel;$('g_cp').onclick=copySel;$('g_dl').onclick=delGroup}
 
 // ---------- plusieurs coffrets ----------
-function cabStash(){if(!S.cabs){S.cabs=[{name:'Coffret 1'}];S.cur=0}const c=S.cabs[S.cur]||(S.cabs[S.cur]={});Object.assign(c,{enc:S.enc,devs:S.devs,wires:S.wires,ducts:S.ducts,door:S.door||[],opts:S.opts})}
-function cabLoad(i){const c=S.cabs[i];S.cur=i;S.enc=c.enc;S.devs=c.devs;S.wires=c.wires;S.ducts=c.ducts;S.door=c.door||[];S.opts=c.opts||S.opts}
+function cabStash(){if(!S.cabs){S.cabs=[{name:'Coffret 1'}];S.cur=0}const c=S.cabs[S.cur]||(S.cabs[S.cur]={});Object.assign(c,{enc:S.enc,devs:S.devs,wires:S.wires,ducts:S.ducts,door:S.door||[],opts:S.opts,rails:S.rails})}
+function cabLoad(i){const c=S.cabs[i];S.cur=i;S.enc=c.enc;S.devs=c.devs;S.wires=c.wires;S.ducts=c.ducts;S.door=c.door||[];S.opts=c.opts||S.opts;S.rails=c.rails;selR=null}
 function cabSwitch(i){if(i===S.cur)return;cabStash();cabLoad(i);sel=null;selW=null;selD=null;selDoor=null;selDoor=null;ms.clear();pend=null;ensureDucts();sync();check();fit()}
 function cabAdd(){cabStash();const e=S.enc;S.cabs.push({name:'Coffret '+(S.cabs.length+1),enc:{type:e.type,w:e.w,h:e.h,d:e.d,pitch:e.pitch},devs:[],wires:[],ducts:undefined,door:[],opts:S.opts});cabLoad(S.cabs.length-1);sel=null;ms.clear();ensureDucts();sync();fit()}
 function cabRen(i){const n=prompt('Nom du coffret :',S.cabs[i].name);if(n&&n.trim()){S.cabs[i].name=n.trim();render()}}
@@ -1934,6 +1990,7 @@ runChecks=function(){const R=_rc0(),E=[],add=(s,t)=>E.push([s,t]),e=S.enc;
   else if(it.d&&it.d>e.d)add('err',`${devLabel(d.id)} (${d.ref}) : profondeur ${it.d} mm > profondeur du coffret ${e.d} mm.`);
   else if(it.d&&it.d>e.d-30)add('warn',`${devLabel(d.id)} (${d.ref}) : seulement ${e.d-it.d} mm de jeu avec le fond/la porte.`);
   (S.ducts||[]).forEach((du,k)=>{if(d.x<du.x+du.w&&d.x+it.w>du.x&&d.y<du.y+du.h&&d.y+it.h>du.y)add('warn',`${devLabel(d.id)} (${d.ref}) chevauche la goulotte G${k+1}.`)})});
+  railObjs().forEach((r,i)=>{(S.ducts||[]).forEach((du,k)=>{if(r.x1<du.x+du.w&&r.x2>du.x&&r.y-17.5<du.y+du.h&&r.y+17.5>du.y)add('warn',`Le rail R${i+1} (${Math.round(r.y)} mm du haut) chevauche la goulotte G${k+1} : déplacez le rail ou la goulotte.`)})});
  try{const C=wireCalc(),V=(typeof virtDucts==='function'&&(S.door||[]).length)?virtDucts():[],DU=(S.ducts||[]).map(d=>({x1:d.x,y1:d.y,x2:d.x+d.w,y2:d.y+d.h,i:d.id,n:'G'+((S.ducts||[]).indexOf(d)+1),th:Math.min(d.w,d.h)}));
   const ar={};const sv=viewMode;viewMode='3d';let RT;try{RT=computeRoutes()}finally{viewMode=sv}
   RT.forEach((r,i)=>{if(!r||!r.duct)return;const s=C[i]&&C[i].sec||1.5,a=Math.PI/4*Math.pow(DIAM[s]||3.2,2),seen=new Set();
@@ -1966,7 +2023,7 @@ function dxfDoor(){const e=S.enc,H=e.h,Y=y=>Math.round((H-y)*10)/10;let b=dxR(0,
   b+=dxL(x-14,y,x+14,y,'AXES')+dxL(x,y-14,x,y+14,'AXES')+dxT(x+14,y-3,5,(i.label||'')+' '+DT[i.type].n,'TEXTE')});
  return dxW(b)}
 function dxfPlate(){const e=S.enc,H=e.h,Y=y=>Math.round((H-y)*10)/10;let b=dxR(0,0,e.w,H,'ENVELOPPE')+dxR(M,M,e.w-2*M,H-2*M,'PLATINE')+dxT(10,H+12,8,'Plan de platine - '+((S.cabs&&S.cabs[S.cur]&&S.cabs[S.cur].name)||'Coffret')+' - '+e.w+'x'+H+' mm','TEXTE');
- rails().forEach(y=>{const x1=RAIL_X,x2=e.w-M-4;b+=dxR(x1,Y(y+17.5),x2-x1,35,'RAILS')});
+ railObjs().forEach(r=>{b+=dxR(r.x1,Y(r.y+17.5),r.x2-r.x1,35,'RAILS')});
  (S.ducts||[]).forEach((d,k)=>{b+=dxR(d.x,Y(d.y+d.h),d.w,d.h,'GOULOTTES')+dxT(d.x+3,Y(d.y+d.h)+3,6,'G'+(k+1),'TEXTE')});
  S.devs.forEach(d=>{const it=ALL[d.ref];b+=dxR(d.x,Y(d.y+it.h),it.w,it.h,'APPAREILS')+dxT(d.x+2,Y(d.y+it.h)+it.h/2,Math.max(3,Math.min(8,it.w/6)),(d.tag||'')+' '+it.ref,'TEXTE')});
  return dxW(b)}
@@ -1997,7 +2054,7 @@ function reportHtml(){const P=S.proj||{},e=S.enc,td=a=>'<td>'+esc(a)+'</td>',tb=
 // ====== AIDE : procédure pas à pas + exemple guidé ======
 const HELP=[
 ['start','1. Premiers pas','<p>Armoire Designer sert à <b>concevoir un coffret ou une armoire électrique</b> : placer les appareils sur les rails, les câbler, générer le schéma, contrôler le projet puis sortir les documents de fabrication.</p><p>L’écran comporte : le <b>ruban d’onglets</b> en haut (Fichier, Édition, Coffret, Câblage, Bibliothèque, Contrôles, Porte, Affichage, Aide), le <b>catalogue</b> à gauche, la <b>zone de travail</b> au centre, le <b>panneau de propriétés et la nomenclature</b> à droite, et la <b>barre d’état</b> en bas qui explique l’action en cours.</p><p><b>Conseil :</b> cliquez sur « Charger un exemple guidé » (onglet Aide) pour voir un projet complet, puis explorez-le avec ce guide.</p>'],
-['enc','2. Créer le coffret','<ol><li>Onglet <b>Fichier → Nouveau</b> pour repartir de zéro.</li><li>Onglet <b>Coffret</b> : choisissez le <b>type</b> (Coffret ou Armoire), le <b>nombre de portes</b> (1 ou 2), la <b>largeur, hauteur, profondeur</b> en mm et le <b>pas entre rails DIN</b> (200 mm en coffret, 250 mm en armoire par défaut).</li><li>Les rails se placent automatiquement selon la hauteur. Changer la taille réorganise les rails et les goulottes automatiques.</li></ol><p>La profondeur sert à vérifier que les appareils ne touchent pas la porte et à calculer l’échange thermique.</p>'],
+['enc','2. Créer le coffret','<ol><li>Onglet <b>Fichier → Nouveau</b> pour repartir de zéro.</li><li>Onglet <b>Coffret</b> : choisissez le <b>type</b> (Coffret ou Armoire), le <b>nombre de portes</b> (1 ou 2), la <b>largeur, hauteur, profondeur</b> en mm et le <b>pas entre rails DIN</b> (200 mm en coffret, 250 mm en armoire par défaut).</li><li>Les rails se placent automatiquement selon la hauteur et le pas. Changer la taille réorganise les rails et les goulottes automatiques.</li><li><b>Placer les rails à la main</b> : cliquez un rail dans la vue d’implantation. <b>Glissez-le</b> pour le monter ou le descendre (les équipements posés dessus suivent) ; les <b>poignées jaunes</b> à ses extrémités le raccourcissent (rail partiel). Le panneau de droite donne sa position (mm depuis le haut), l’écart avec les rails voisins, son début et sa longueur, l’occupation, et les boutons <b>↔ Pleine largeur</b>, <b>➕ Rail en dessous</b>, <b>🗑 Supprimer</b> (ou touche Suppr).</li><li><b>➕ Rail</b> (onglet Coffret) ajoute un rail dans le plus grand espace libre ; <b>↺ Rails auto</b> revient aux rails réguliers. Les rails sont propres à chaque coffret et repris sur le folio d’implantation et le plan DXF. Les Contrôles signalent un rail qui chevauche une goulotte.</li></ol><p>La profondeur sert à vérifier que les appareils ne touchent pas la porte et à calculer l’échange thermique.</p>'],
 ['note','2 bis. Note de calcul (avant de placer)','<ol><li>Bouton <b>📝 Note de calcul</b> (onglet Fichier ou Contrôles).</li><li>Saisissez chaque départ : moteur (kW), éclairage, chauffage, charge 24 V…, quantité, longueur de câble, démarrage (auto, direct, étoile-triangle, avec variateur).</li><li>Le tableau donne le courant, la <b>section de câble</b> (chute de tension), la protection, le contacteur ou le <b>variateur</b>, l’alimentation 24 V, le différentiel et l’arrivée générale.</li><li><b>⬇ Charger les équipements dans le coffret</b> : l’enveloppe est dimensionnée, les appareils implantés, la puissance câblée avec sa section, et sectionneur / arrêt d’urgence ajoutés sur la porte.</li><li><b>Exporter la note (HTML)</b> pour la joindre au dossier. Résultats indicatifs.</li></ol>'],
 ['sim','2 ter. Simulation (automate, installation)','<ol><li>Placez une <b>CPU Siemens</b> puis collez-lui des cartes DI/DQ sur le rail : elles forment une <b>station</b> (cadre vert) avec adresses %I / %Q automatiques ; elles se déplacent ensemble.</li><li>Câblez les sorties de carte aux bobines de contacteurs <b>24 V (LC1D…BD)</b> ou aux voyants de porte, et les boutons de porte aux entrées.</li><li>Onglet <b>Simulation</b> : <b>Programme</b> (ladder par réseaux, plusieurs blocs, tempos, compteurs, variables nommées), <b>GRAFCET</b> (étapes, actions N/S/R, transitions « ET / OU / NON / 5s »), <b>Installation</b> (cuves, pompes, vannes, capteurs de niveau, moteurs, boutons terrain).</li><li><b>▶ Démarrer</b> : LED des cartes, contacteurs, voyants et process s’animent en temps réel. En vue <b>Porte</b>, cliquez les boutons ; dans <b>Stations / E-S</b>, forcez une entrée.</li><li>Le bouton <b>🎓 Exemple : remplissage de cuve</b> charge un projet complet.</li></ol>'],
 ['poly','2 quater. Projet type : préparation de polymère','<p>Bouton <b>🏭 Projet : préparation de polymère</b> (onglets Aide ou Simulation). Installation : silo de polymère (capteur de présence en fond, vibreur), vis doseuse, soufflerie vers la cuve de préparation, électrovanne d’eau avec pressostat (1,6 à 2 bar), cuve de préparation avec agitateur, pompe de transfert, cuve de stockage. Armoire : automate S7-1500 SP, 5 départs moteurs (GV2 + contacteur 24 V), sectionneur, arrêt d’urgence, marche/arrêt, voyants.</p><p>Le GRAFCET reprend le tableau des conditions :</p><table class="rt"><tr><th>Étape</th><th>Eau</th><th>Soufflage</th><th>Agitateur</th><th>Vis</th><th>Pompe</th><th>Niveau prép.</th><th>Temps</th></tr><tr><td>1 Départ cycle</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>non</td><td>10 %</td><td>0</td></tr><tr><td>2 Dosage</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>non</td><td>26 %</td><td>1\'38</td></tr><tr><td>3 Agitation</td><td>oui</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>57 %</td><td>4\'39 (3 min de dosage)</td></tr><tr><td>4 Fin remplissage</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>non</td><td>94 %</td><td>8\'26</td></tr><tr><td>5 Fin de cycle</td><td>non</td><td>non</td><td>oui</td><td>non</td><td>non</td><td>94 %</td><td>21\'39 (20 min de mélange)</td></tr><tr><td>6 Transfert</td><td>non</td><td>oui</td><td>non</td><td>non</td><td>oui</td><td>94 → 10 %</td><td>7\'07</td></tr></table><p>Lancez la simulation en vitesse ×20 ou ×50 : le cycle complet dure environ 29 minutes simulées. Les niveaux se lisent dans l’onglet Installation, les étapes dans GRAFCET.</p>'],
@@ -2018,7 +2075,7 @@ function showHelp(anchor){modal('📘 Procédure pas à pas — Armoire Designer
   bg.querySelectorAll('.hp-toc a').forEach(a=>a.onclick=e=>{e.preventDefault();const t=bg.querySelector('#hp_'+a.dataset.a);if(t)t.scrollIntoView({block:'start',behavior:'smooth'})});
   if(anchor){const t=bg.querySelector('#hp_'+anchor);if(t)t.scrollIntoView({block:'start'})}});try{localStorage.setItem('armoireHelpSeen','1')}catch(e){}}
 function loadExample(){if(!confirm('Charger le projet d’exemple ? Le projet affiché sera remplacé (enregistrez-le avant si besoin).'))return;
- setView('3d');S.devs=[];S.wires=[];S.door=[];S.enc={type:'Coffret',w:600,h:800,d:250,pitch:200,doors:1};S.proj={name:'Exemple : départ moteur 24 V',client:'Démo',author:'',rev:'A'};S.ducts=seedDucts();S.links=[];sync();
+ setView('3d');S.devs=[];S.wires=[];S.door=[];delete S.rails;selR=null;S.enc={type:'Coffret',w:600,h:800,d:250,pitch:200,doors:1};S.proj={name:'Exemple : départ moteur 24 V',client:'Démo',author:'',rev:'A'};S.ducts=seedDucts();S.links=[];sync();
  const rl=rails(),P=(r,x,y)=>{place(r,{x,y});return S.devs[S.devs.length-1]};
  const ps=P('ABL8RPS24030',120,rl[0]),q=P('GV2ME10',120,rl[1]),k=P('LC1D09P7',170,rl[1]);
  const sg=(addDoor('sg'),S.door[S.door.length-1]),pb=(addDoor('pbg'),S.door[S.door.length-1]),pl=(addDoor('plg'),S.door[S.door.length-1]);addDoor('es');
@@ -2409,7 +2466,7 @@ function simDoorOv(i){if(!(SIM&&(SIM.run||SIM.t>0)))return '';const s=DT[i.type]
  if(SIM.press[i.id]&&(s==='pb'||s==='sel'||s==='es'))return `<g style="pointer-events:none"><circle cx="${x}" cy="${y}" r="${s==='es'?22:15}" fill="none" stroke="#39ff14" stroke-width="3"/></g>`;return ''}
 // ---- exemple
 function simExample(){if(!confirm('Charger l’exemple de simulation (cuve + 2 pompes + automate S7-1500 SP) ? Le projet affiché sera remplacé.'))return;
- simPause();setView('3d');S.devs=[];S.wires=[];S.door=[];S.enc={type:'Coffret',w:800,h:1000,d:300,pitch:250,doors:1};S.proj={name:'Simulation : remplissage de cuve',client:'Démo',author:'',rev:'A'};S.ducts=seedDucts();S.links=[];S.sim=undefined;sync();
+ simPause();setView('3d');S.devs=[];S.wires=[];S.door=[];delete S.rails;selR=null;S.enc={type:'Coffret',w:800,h:1000,d:300,pitch:250,doors:1};S.proj={name:'Simulation : remplissage de cuve',client:'Démo',author:'',rev:'A'};S.ducts=seedDucts();S.links=[];S.sim=undefined;sync();
  const rl=rails(),P=(r,x,y)=>{place(r,{x,y});return S.devs[S.devs.length-1]},W=(a,ta,b,tb,ty)=>S.wires.push({id:S.uid++,a:{dev:a.id,t:ta},b:{dev:b.id,t:tb},type:ty,label:'',via:[]});
  const q1=P('A9F79216',80,rl[0]),ps=P('ABL8RPS24030',140,rl[0]);let x=230;const cp=P('6ES7512-1DK01-0AB0',0,rl[0]),di=P('6ES7131-6BH01-0BA0',0,rl[0]),dq=P('6ES7132-6BF01-0BA0',0,rl[0]),sv=P('6ES7193-6PA00-0AA0',0,rl[0]);
  [cp,di,dq,sv].forEach(d=>{d.x=x;x+=ALL[d.ref].w});
@@ -2432,7 +2489,7 @@ function simExample(){if(!confirm('Charger l’exemple de simulation (cuve + 2 p
 
 // ====== exemple : préparation de polymère ======
 function polyExample(){if(!confirm('Charger le projet « Préparation de polymère » (silo, vis doseuse, soufflerie, cuve de préparation, cuve de stockage, automate S7-1500 SP, pupitre marche/arrêt, auto/manu) ? Le projet affiché sera remplacé.'))return;
- simPause();setView('3d');S.devs=[];S.wires=[];S.door=[];S.enc={type:'Armoire',w:1000,h:1200,d:300,pitch:200,doors:1};S.proj={name:'Préparation de polymère',client:'Projet type',author:'',rev:'A'};S.ducts=seedDucts();S.links=[];S.sim=undefined;sync();
+ simPause();setView('3d');S.devs=[];S.wires=[];S.door=[];delete S.rails;selR=null;S.enc={type:'Armoire',w:1000,h:1200,d:300,pitch:200,doors:1};S.proj={name:'Préparation de polymère',client:'Projet type',author:'',rev:'A'};S.ducts=seedDucts();S.links=[];S.sim=undefined;sync();
  const rl=rails(),P=(r,x,y)=>{place(r,{x,y});return S.devs[S.devs.length-1]},W=(a,ta,b,tb,ty)=>S.wires.push({id:S.uid++,a:{dev:a.id,t:ta},b:{dev:b.id,t:tb},type:ty,label:'',via:[]});
  const sq=(y,x0,l)=>{let cx=x0;return l.map(([r,g])=>{const d=P(r,cx,y);d.x=cx;cx+=ALL[r].w+(g||0);return d})},lab=(d,t,n)=>{d.tag=t;d.note=n};
  const [xl1,xl2,xl3,xn,xpe,q0,rep,q1,ps]=sq(rl[0],45,[['3212120'],['3212120'],['3212120'],['3212120'],['3212120',16],['A9F79432',10],['REP-4P-125',10],['A9F79210',10],['ABL8RPS24030']]);

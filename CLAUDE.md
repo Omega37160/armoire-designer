@@ -38,6 +38,10 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   Variantes : ic60 + `sw:1` = interrupteur iSW (pas de déclencheur) ; lc1d + `mod:1,poles` = contacteur modulaire iCT
   (bobine toujours t3/b3, 4e pôle = t4/b4) ; custom + `sub` ('lrd','prd','ipc') = dessin dédié ; vfd + `in1` = entrée 1~.
   Préfixes de repère : `TAGP` par kind, ou `tagp` sur l'article. Groupes du catalogue fermés par défaut (`PALOPEN`).
+- Rails DIN : automatiques (`railsAuto`, pas `S.enc.pitch`, pleine largeur) tant que `S.rails` n'existe pas ; sinon
+  `S.rails` = [{id,y,x1,x2}] (par coffret, `cabStash`/`cabLoad`). `railObjs()` (triés, ids négatifs = auto), `rails()` = axes y,
+  `railNear`, `railDevs`, `railGet(id)` convertit les rails auto au premier changement. Édition en vue 3D : `startRailDrag`
+  (les équipements suivent), `startRailResize` (poignées `.rh`), panneau `renderRailProps`, `addRail`, `railDel`, sélection `selR`.
 - Goulottes `S.ducts` {id,x,y,w,h,col} (horizontale si w≥h) : couleur `col` clé de `DCOL` (gris par défaut, rouge = puissance,
   bleu = commande…), largeurs standard `DWID` ; légende des couleurs sur le folio d'implantation (`implSvg`).
 - `newProject()` (Fichier → Nouveau) remet S à zéro (porte, infos projet, coffrets, simulation) en gardant type/dimensions du coffret.
