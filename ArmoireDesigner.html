@@ -209,7 +209,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:3px 4px;border-bottom:1p
 <div id="status">Glissez un équipement du catalogue vers un rail DIN. Suppr = supprimer · Ctrl+D = dupliquer · Ctrl+molette = zoom · bouton « Câblage » pour relier les bornes</div>
 
 <script>
-const APP_VER='1.0.11';
+const APP_VER='1.0.12';
 try{document.getElementById('appver').textContent='v'+APP_VER;document.title='Armoire Designer v'+APP_VER}catch(e){}
 // ---------- CATALOGUE (cotes indicatives en mm : à vérifier sur fiche constructeur) ----------
 const GVR=[['01','0,10–0,16',''],['02','0,16–0,25',''],['03','0,25–0,40',''],['04','0,40–0,63',''],['05','0,63–1',''],['06','1–1,6',''],['07','1,6–2,5',''],['08','2,5–4','1,5'],['10','4–6,3','2,2'],['14','6–10','4'],['16','9–14','5,5'],['20','13–18','7,5'],['21','17–23','9'],['22','20–25','11'],['32','24–32','15']];
@@ -305,6 +305,26 @@ const GPR='Schneider · Acti9 iPRD / iPC – parafoudres et prises';
 add(GPR,{ref:'A9L40501',name:'Parafoudre iPRD40r 1P+N',desc:'Monophasé · Imax 40 kA · report de signalisation',w:36,h:90,d:68,kind:'custom',sub:'prd',color:'#eceef0',tagp:'F',ph:'1~',brand:'Schneider',top:{n:2,labels:['L','N']},bot:{n:1,labels:['PE']}});
 add(GPR,{ref:'A9L40601',name:'Parafoudre iPRD40r 3P+N',desc:'Triphasé + N · Imax 40 kA · report de signalisation',w:72,h:90,d:68,kind:'custom',sub:'prd',color:'#eceef0',tagp:'F',ph:'3~+N',brand:'Schneider',top:{n:4,labels:['L1','L2','L3','N']},bot:{n:1,labels:['PE']}});
 add(GPR,{ref:'A9A15310',name:'Prise modulaire iPC 2P+T 16 A',desc:'Monophasé 250 V · standard français · 2,5 modules',w:45,h:90,d:61,kind:'custom',sub:'ipc',color:'#eceef0',tagp:'XS',ph:'1~',brand:'Schneider',top:{n:3,labels:['L','N','PE']},bot:{n:0,labels:[]}});
+// Relais de commande Schneider Zelio (relais + embase, l'embase est ajoutée à la nomenclature) — bobine A1/A2,
+// inverseurs : commun x1 en haut, repos x2 / travail x4 en bas
+const GRC='Schneider · Zelio – relais de commande (embrochables)';
+const RLV=[['BD','24 V DC','24V'],['ED','48 V DC','48V'],['E7','48 V AC','48V'],['P7','230 V AC','1~']];
+const RCO=n=>({top:{n:n+1,labels:['A1'].concat(Array.from({length:n},(_,i)=>(i+1)+'1'))},bot:{n:2*n+1,labels:['A2'].concat(...Array.from({length:n},(_,i)=>[(i+1)+'2',(i+1)+'4']))}});
+[['RXM2AB2','Relais miniature RXM 2 OF',2,'12 A',27,'RXZE2M114M','Embase mixte 14 broches pour RXM'],
+ ['RXM4AB2','Relais miniature RXM 4 OF',4,'6 A',27,'RXZE2M114M','Embase mixte 14 broches pour RXM'],
+ ['RXG22','Relais d’interface RXG 2 OF',2,'5 A',16,'RGZE1S48M','Embase séparée pour RXG 2 OF'],
+ ['RSB1A160','Relais d’interface RSB 1 OF',1,'16 A',16,'RSZE1S35M','Embase séparée pour RSB 1 OF']].forEach(([b,nm,n,a,w,sock,sn])=>
+ RLV.forEach(([c,v,ph])=>add(GRC,{kind:'custom',sub:'rly',ref:b+c,name:nm+' '+v,desc:'Bobine '+v+' · '+n+' OF '+a+' · embase '+sock,w,h:80,d:78,color:'#2b2e33',tagp:'KA',ph,brand:'Schneider',coil:v,co:n,...RCO(n),acc:[{ref:sock,name:sn,brand:'Schneider'}]})));
+// Relais de sécurité (arrêt d'urgence, protecteurs, commande bimanuelle) : A1/A2, circuits d'entrée S.., contacts de sécurité x3/x4 (NO) et x1/x2 (NF)
+const GSP='Pilz · PNOZ – relais de sécurité',GSD='Dold · Safemaster – relais de sécurité';
+const SRL=(g,ref,name,desc,w,top,bot,brand,col)=>add(g,{kind:'custom',sub:'srly',ref,name,desc,w,h:94,d:121,color:col,tagp:'KS',ph:'24V',brand,top:{n:top.length,labels:top},bot:{n:bot.length,labels:bot}});
+SRL(GSP,'777301','PNOZ X2.8P 24 V AC/DC','Arrêt d’urgence / protecteur · 1 ou 2 canaux · 3 NO + 1 NF · réarmement auto ou manuel · 22,5 mm',22.5,['A1','S11','S12','S33','13','23','33','41'],['A2','S21','S22','S34','14','24','34','42'],'Pilz','#f2c40f');
+SRL(GSP,'774310','PNOZ X3 24 V AC/DC','Arrêt d’urgence / protecteur · 2 canaux · 3 NO + 1 NF + 1 sortie statique · 45 mm',45,['A1','S11','S12','S33','13','23','33','41','Y31'],['A2','S21','S22','S34','14','24','34','42','Y32'],'Pilz','#f2c40f');
+SRL(GSP,'774059','PNOZ X7 24 V AC/DC','Arrêt d’urgence · 1 canal · 2 NO · 22,5 mm',22.5,['A1','S11','13','23'],['A2','S12','14','24'],'Pilz','#f2c40f');
+SRL(GSP,'750104','PNOZ s4 24 V DC','Arrêt d’urgence / protecteur / barrière immatérielle · 3 NO + 1 NF · 17,5 mm',17.5,['A1','S11','S12','S34','13','23','33','41'],['A2','S21','S22','S10','14','24','34','42'],'Pilz','#f2c40f');
+SRL(GSD,'BG5924.04/61 DC24V','Safemaster BG 5924 24 V DC','Module d’arrêt d’urgence · 1 ou 2 canaux · 2 NO + 1 NF · 22,5 mm (réf. de commande à vérifier)',22.5,['A1','S11','S12','13','23','31'],['A2','S21','S22','14','24','32'],'Dold','#d6d9dc');
+SRL(GSD,'LG5925.48/61 AC/DC24V','Safemaster LG 5925 24 V AC/DC','Arrêt d’urgence / protecteur · 2 canaux · 3 NO + 1 NF · 22,5 mm (réf. de commande à vérifier)',22.5,['A1','S11','S12','S33','13','23','33','41'],['A2','S21','S22','S34','14','24','34','42'],'Dold','#d6d9dc');
+SRL(GSD,'BH5928.92 AC/DC24V','Safemaster BH 5928 24 V AC/DC','Commande bimanuelle type IIIC · 2 NO + 1 NF · 22,5 mm (réf. de commande à vérifier)',22.5,['A1','S11','S12','S13','13','23','31'],['A2','S21','S22','S23','14','24','32'],'Dold','#d6d9dc');
 add(G6,{ref:'ABL8RPS24100',name:'Alim. Phaseo 24 V DC 10 A',desc:'1~/2~ 100–500 VAC → 24 VDC · cotes à vérifier',w:85,h:125,d:120,kind:'psu',ph:'24V',brand:'Schneider'});
 add(G6,{ref:'ABL8WPS24200',name:'Alim. Phaseo 24 V DC 20 A',desc:'3~ 380–500 VAC → 24 VDC · cotes à vérifier',w:110,h:125,d:120,kind:'psu',in3:true,ph:'24V',brand:'Schneider'});
 add(G6,{ref:'ABL8WPS24400',name:'Alim. Phaseo 24 V DC 40 A',desc:'3~ 380–500 VAC → 24 VDC · cotes à vérifier',w:165,h:125,d:120,kind:'psu',in3:true,ph:'24V',brand:'Schneider'});
@@ -484,6 +504,20 @@ function drawDev(dv){
     +R(x+1.2,y+13,w-2.4,12,'#fff',.8,'#c5c9cd')+R(x+1.8,y+14,3,3,'#3dcd58',.4)+txt(cx,y+21.4,'iPC 16A',4,'#333')
     +`<circle cx="${cx}" cy="${cy}" r="17" fill="#e3e6e9" stroke="#a9aeb4" stroke-width=".8"/><circle cx="${cx}" cy="${cy}" r="13.5" fill="#f6f7f8" stroke="#c5c9cd" stroke-width=".6"/>`
     +`<circle cx="${cx-6.5}" cy="${cy+1}" r="1.9" fill="#2b2f34"/><circle cx="${cx+6.5}" cy="${cy+1}" r="1.9" fill="#2b2f34"/>`+R(cx-1.4,y+38,2.8,5,'#b0b6bc',.6,'#7d838a')+txt(cx,y+h-14,'250 V~',3.2,'#666')}
+  else if(sb==='rly'){f='#1d1f22';t='#3a3e44';s='#121315';const cx=x+w/2,bw=Math.min(w-4,w*.86),by=y+15,bh=h-30;
+   ex=R(x,y,w,13,'#26292c')+R(x,y+h-13,w,13,'#26292c')+T.map(q=>scr(q.x,q.y,Math.min(2.2,q.r||2))).join('')
+    +R(cx-bw/2,by,bw,bh,'#5a6068',1.2,'#2a2e33')+R(cx-bw/2+1.2,by+1.2,bw-2.4,bh*.55,'#8f979f',1,'#6b737b')
+    +R(cx-bw/2+2,by+bh*.12,bw-4,bh*.22,'#f1f3f4',.6)+txf(cx,by+bh*.25,it.ref.replace(/(BD|ED|E7|P7)$/,''),Math.min(4,bw*.2),'#111','middle',bw-5)
+    +txf(cx,by+bh*.45,it.coil||'',Math.min(3.4,bw*.17),'#fff','middle',bw-4)
+    +`<circle cx="${cx}" cy="${by+bh*.66}" r="${Math.min(2.2,bw*.12)}" fill="#3dcd58" stroke="#1b6e2d" stroke-width=".4"/>`
+    +R(cx-bw*.3,by+bh*.76,bw*.6,bh*.1,'#e8eaec',.6)+txt(cx,by+bh*.84,'Schneider',Math.min(2.6,bw*.13),'#2e7d32')}
+  else if(sb==='srly'){const col=it.color||'#f2c40f',dk=shade(col,-.35);f=col;t=shade(col,.25);s=shade(col,-.3);const cx=x+w/2,fy=y+15,fh=h-30;
+   ex=R(x,y,w,13,shade(col,-.18))+R(x,y+h-13,w,13,shade(col,-.18))+T.map(q=>scr(q.x,q.y,Math.min(2.2,q.r||2))).join('')
+    +R(x+1.5,fy,w-3,fh,it.brand==='Pilz'?'#f7d64a':'#e9ebed',1,dk)+R(x+2.5,fy+3,w-5,10,'#fff',.6,'#bbb')
+    +txf(cx,fy+9.6,it.brand==='Pilz'?it.name.replace(/ 24.*$/,''):it.name.replace(/^Safemaster | 24.*$/g,''),Math.min(4.2,w*.19),'#111','middle',w-6)
+    +['POWER','CH.1','CH.2'].map((l,i)=>`<circle cx="${x+5}" cy="${fy+20+i*7}" r="1.6" fill="${i?'#3dcd58':'#2ecc71'}" stroke="#555" stroke-width=".3"/>`+txt(x+8,fy+21+i*7,l,2.4,'#333',0,'start')).join('')
+    +R(x+2.5,fy+fh-18,w-5,8,it.brand==='Pilz'?'#1f2227':'#1f5fa0',.6)+txt(cx,fy+fh-12.6,it.brand==='Pilz'?'PILZ':'DOLD',Math.min(4.2,w*.2),'#fff')
+    +txt(cx,fy+fh-4,'24 V',3,'#333')}
  }else if(k==='custom'){const col=it.color||'#8a949e',n1=(it.top||{}).n||0,n2=(it.bot||{}).n||0,bh=Math.min(11,h*.14);f=col;t=shade(col,.28);s=shade(col,-.32);
   ex=R(x,y,w,bh,shade(col,-.18))+R(x,y+h-bh,w,bh,shade(col,-.18))+T.map(q=>scr(q.x,q.y,Math.min(2.6,Math.max(.9,w/Math.max(n1,n2,1)*.3)))).join('');
   if(w>=26)ex+=R(x+3,y+h*.3,w-6,h*.4,'#f1f3f4',1.2,'#b4b9be')+txf(x+w/2,y+h*.5,it.ref,5.4,'#111','middle',w-8)+txf(x+w/2,y+h*.5+7,it.brand||'',3.6,'#555','middle',w-8);
@@ -769,7 +803,7 @@ const spOf=n=>n>6?12:SP;
 const DRTOP=/^(1\/L1|3\/L2|5\/L3|11|13|21|X1|\+24V)$/;
 function sT(d){const T=terms(d);if(ALL[d.ref].kind==='gl')return T.map(t=>({...t,dir:-1}));return ALL[d.ref].kind==='dr'?T.map(t=>({...t,dir:DRTOP.test(t.label)?-1:1})):T}
 const sgap=d=>ALL[d.ref].kind==='tb'?30:SGAP;
-function symW(d){const T=sT(d);const a=T.filter(t=>t.dir<0).length,b=T.filter(t=>t.dir>0).length;return Math.max(ALL[d.ref].kind==='tb'?44:88,a*spOf(a)+20,b*spOf(b)+20)}
+function symW(d){if(ALL[d.ref].sub==='rly')return 60+ALL[d.ref].co*48;const T=sT(d);const a=T.filter(t=>t.dir<0).length,b=T.filter(t=>t.dir>0).length;return Math.max(ALL[d.ref].kind==='tb'?44:88,a*spOf(a)+20,b*spOf(b)+20)}
 const folT=f=>((O().folT||[])[f]||'');
 const cut=(t,n)=>t.length>n?t.slice(0,Math.max(1,n-1))+'…':t;
 function schObj(id){return S.devs.find(d=>d.id===id)||dItem(id)}
@@ -789,7 +823,8 @@ function schLay(items,pos,f){const X0=FX0+24,X1=FX1-24,R=[];let x=X0,y=FY0,pri=n
  return {bot,right}}
 // Fige la répartition actuelle (avant une modification manuelle) pour que rien ne bouge ailleurs
 function schFreeze(){const L=layoutSch();schDevs().forEach(d=>{const o=schObj(d.id),p=L.pos[d.id];if(o&&!(o.fol>0)&&p&&!p.plc)o.fol=p.f-L.off+1});if((O().folN|0)<L.nN)O().folN=L.nN}
-function sterms(d,P){const T=sT(d);
+function sterms(d,P){const T=sT(d),it=ALL[d.ref];
+ if(it.sub==='rly'){const x0=P.x+22,b=x0+34;return T.map(t=>{const m=/^(\d)([124])$/.exec(t.label),k=m?+m[1]-1:0,x=t.label==='A1'||t.label==='A2'?x0:b+k*48+(m[2]==='1'?12:m[2]==='2'?0:24);return {...t,x,y:t.dir<0?P.y:P.y+P.h}})}
  return T.map(t=>{const g=T.filter(q=>q.dir===t.dir),n=g.length,i=g.indexOf(t),sp=spOf(n);return {...t,x:P.x+(P.w-n*sp)/2+sp*(i+.5),y:t.dir<0?P.y:P.y+P.h}})}
 // Textes verticaux : toujours lisibles depuis la droite de la feuille (bas → haut), comme sur un folio normalisé
 function stxtV(t){const bot=t.dir>0,x=t.x+2.3,y=bot?t.y+6:t.y-6;return `<text x="${x}" y="${y}" font-size="6" fill="#444" text-anchor="${bot?'end':'start'}" font-family="Segoe UI,Arial" transform="rotate(-90 ${x} ${y})" paint-order="stroke" stroke="#fdfdfb" stroke-width="3">${t.label}</text>`}
@@ -847,6 +882,24 @@ function symbol(d,P,T){
   const bx=P.x+8,bw=P.w-16,by=P.y+30,bh=P.h-60;
   s+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" ${st}/><path ${st} d="M${bx+bw} ${by}L${bx} ${by+bh}"/>`+stxt(bx+14,by+16,it.in1?'1~':'3~',10,'#111')+stxt(bx+bw-14,by+bh-6,'3~',10,'#111')+stxt(P.x+P.w/2,my+4,it.fam,10,'#111','middle','600');
   T.forEach(t=>{const pw=t.id[0]==='t'||t.id[0]==='b';s+=pw?`<path ${st} d="M${t.x} ${t.y}V${t.dir<0?by:by+bh}"/>`:`<path ${st} d="M${t.x} ${t.y}V${t.y-12}"/>`})
+ }else if(k==='custom'&&it.sub==='rly'){
+  // relais de commande : bobine A1-A2 à gauche, inverseurs (commun x1 en haut, repos x2 / travail x4 en bas)
+  const tl=l=>T.find(t=>t.label===l),a1=tl('A1'),a2=tl('A2'),cx=a1.x;
+  s+=`<path ${st} d="M${cx} ${P.y}V${my-12}M${cx} ${my+12}V${bot}"/><rect x="${cx-10}" y="${my-12}" width="20" height="24" ${st}/>`+stxt(cx,my+2.5,esc(d.tag||'KA'),6,'#111');
+  let xe=cx+10;
+  for(let i=1;i<=it.co;i++){const c=tl(i+'1'),nc=tl(i+'2'),no=tl(i+'4');if(!c||!nc||!no)continue;const yb=my-8,ye=my+8,xb=nc.x+1,at=f=>c.x+(xb-c.x)*f;
+   s+=`<path ${st} d="M${c.x} ${P.y}V${yb}L${xb} ${ye}M${nc.x} ${bot}V${ye}M${no.x} ${bot}V${my+2}H${at(.625)+4}"/>`;xe=at(.25)}
+  s+=`<path stroke="#111" stroke-width="1" stroke-dasharray="3 2" fill="none" d="M${cx+10} ${my-4}H${xe}"/>`+stxt(cx,bot-6,esc(it.coil||''),5.5,'#555');
+ }else if(k==='custom'&&it.sub==='srly'){
+  // relais de sécurité : boîtier (alimentation A1-A2 + circuits d'entrée S..) relié aux contacts de sécurité NO (x3-x4) et NF (x1-x2)
+  const isC=t=>/^[1-4][1-4]$/.test(t.label),ctl=T.filter(t=>!isC(t)),xs=ctl.map(t=>t.x),bx=Math.min(...xs)-8,bw=Math.max(...xs)+8-bx,by=P.y+26,bh=P.h-52;
+  s+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" ${st}/>`;ctl.forEach(t=>{s+=`<path ${st} d="M${t.x} ${t.y}V${t.dir<0?by:by+bh}"/>`});
+  s+=stxt(bx+bw/2,my-4,esc(it.name.replace(/ 24.*$/,'')),Math.min(7.5,bw/(it.name.length*.4)),'#111')+stxt(bx+bw/2,my+7,'Relais de sécurité',5.5,'#555')+`<path d="M${bx+bw/2-5} ${my+12}l5 -3 5 3 -5 9z" fill="#f2c40f" stroke="#111" stroke-width=".6"/>`;
+  let xe=bx+bw;T.filter(t=>isC(t)&&t.dir<0).forEach(t=>{const q=+t.label[1],pl=T.find(u=>u.dir>0&&u.label===t.label[0]+(q===3?'4':'2'));if(!pl)return;const x=t.x;
+   if(q===3)s+=`<path ${st} d="M${x} ${P.y}V${my-12}L${x-9} ${my+8}M${x} ${my+8}V${bot}"/>`;
+   else s+=`<path ${st} d="M${x} ${P.y}V${my-10}H${x+7}M${x} ${bot}V${my+10}L${x+9} ${my-13}"/>`;
+   if(pl.x!==x)s+=`<path ${st} d="M${pl.x} ${bot}V${bot-4}H${x}"/>`;xe=Math.max(xe,x-4.5)});
+  if(xe>bx+bw)s+=`<path stroke="#111" stroke-width="1" stroke-dasharray="3 2" fill="none" d="M${bx+bw} ${my-2}H${xe}"/>`;
  }else if(k==='psu'){
   const bx=P.x+8,bw=P.w-16,by=P.y+30,bh=P.h-60;
   s+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" ${st}/><path ${st} d="M${bx+bw} ${by}L${bx} ${by+bh}"/>`+stxt(bx+10,by+15,'~',14,'#111')+stxt(bx+bw-10,by+bh-6,'=',14,'#111');
@@ -1483,7 +1536,7 @@ function renderProps(){
  const it=ALL[d.ref];
  $('props').innerHTML=`<b>${it.ref}</b><br>${it.brand} – ${it.name}<br><small style="color:#8d98a5">${it.desc} · ${it.w}×${it.h}×${it.d} mm</small>
  <div class="f">Repère<input id="ptag" value="${d.tag||''}" placeholder="ex : QM1, KM1…"></div>
- <div class="f">Alimentation / usage<select id="pph">${['3~','3~+N','1~','1~ (Ph)','1~ (Ph+N)','24V','Réseau'].map(o=>`<option ${o===d.ph?'selected':''}>${o}</option>`).join('')}</select></div>
+ <div class="f">Alimentation / usage<select id="pph">${['3~','3~+N','1~','1~ (Ph)','1~ (Ph+N)','24V','48V','Réseau'].concat(['3~','3~+N','1~','1~ (Ph)','1~ (Ph+N)','24V','48V','Réseau'].includes(d.ph)||!d.ph?[]:[d.ph]).map(o=>`<option ${o===d.ph?'selected':''}>${o}</option>`).join('')}</select></div>
  <div class="f">Commentaire<input id="pnote" value="${d.note||''}"></div>
  <button id="pdel">Supprimer</button> <button id="pdup">Dupliquer</button>`;
  if(it.kind==='gl'){$('pdel').insertAdjacentHTML('beforebegin',`<div class="f">Câble<input id="gcab" value="${esc(d.cab||it.cab)}" placeholder="ex : 4G1,5"></div>
@@ -1497,7 +1550,7 @@ function renderProps(){
  $('pdel').onclick=()=>{delDev(sel);sel=null;check();render()};
  $('pdup').onclick=()=>{const n={...d,id:S.uid++,tag:nextTag(it),x:d.x+it.w+2};delete n.sp;snap(n);S.devs.push(n);sel=n.id;check();render()};
 }
-function bomRows(){const m={};S.devs.forEach(d=>{m[d.ref]=(m[d.ref]||0)+1});const rows=Object.entries(m).map(([r,q])=>({ref:r,q,it:ALL[r]}));const dm={};(S.door||[]).forEach(i=>{dm[i.type]=(dm[i.type]||0)+1});Object.entries(dm).forEach(([t,q])=>rows.push({ref:'Porte · '+DT[t].n,q,it:{name:'Élément de porte (face avant)'}}));return rows}
+function bomRows(){const m={};S.devs.forEach(d=>{m[d.ref]=(m[d.ref]||0)+1});const rows=Object.entries(m).map(([r,q])=>({ref:r,q,it:ALL[r]}));const ac={};S.devs.forEach(d=>{const it=ALL[d.ref];(it&&it.acc||[]).forEach(a=>{(ac[a.ref]=ac[a.ref]||{ref:a.ref,q:0,it:{name:a.name,brand:a.brand||it.brand,desc:'Accessoire de '+d.ref.replace(/(BD|ED|E7|P7)$/,'…')}}).q++})});Object.values(ac).forEach(r=>rows.push(r));const dm={};(S.door||[]).forEach(i=>{dm[i.type]=(dm[i.type]||0)+1});Object.entries(dm).forEach(([t,q])=>rows.push({ref:'Porte · '+DT[t].n,q,it:{name:'Élément de porte (face avant)'}}));return rows}
 function renderBom(){renderBom0();wireList()}
 function renderBom0(){const r=bomRows();$('bom').innerHTML=r.length?`<table><tr><th>Qté</th><th>Référence</th></tr>${r.map(x=>`<tr><td>${x.q}</td><td>${x.ref}<br><small style="color:#8d98a5">${x.it.name}</small></td></tr>`).join('')}</table><p>Total : ${S.devs.length+(S.door||[]).length} équipement(s)</p>`:'<span style="color:#8d98a5">Vide</span>'}
 
@@ -1538,7 +1591,7 @@ function setView(v){viewMode=v;pend=null;
  $('status').textContent=v==='sch'?'Schéma généré automatiquement à partir des équipements et des câbles de la vue 3D. Pour le modifier, revenez en vue 3D. Export PNG disponible.':STATUS0;
  fit()}
 $('bview').onclick=()=>setView(viewMode==='sch'?'3d':'sch');
-function loadImgs(){Object.keys(ALL).forEach(r=>{const u='images/'+encodeURIComponent(r)+'.png',i=new Image();i.onload=()=>{IMG[r]=u;renderPal();render()};i.src=u})}
+function loadImgs(){Object.keys(ALL).forEach(r=>{const u='images/'+encodeURIComponent(r.replace(/[\/\\]/g,'_'))+'.png',i=new Image();i.onload=()=>{IMG[r]=u;renderPal();render()};i.src=u})}
 $('wtype').innerHTML=Object.keys(WT).map(k=>`<option>${k}</option>`).join('');$('wtype').onchange=()=>$('wtype').blur();
 $('bwire').onclick=()=>{wireMode=!wireMode;pend=null;$('bwire').textContent='🔌 Câblage : '+(wireMode?'ON':'OFF');$('bwire').style.background=wireMode?'#b45309':'';
  $('status').textContent=wireMode?'Mode câblage : cliquez une borne, puis une autre, pour tirer un câble · Échap = annuler · clic sur un câble puis Suppr = le supprimer':STATUS0;render()};
@@ -2058,7 +2111,7 @@ const HELP=[
 ['note','2 bis. Note de calcul (avant de placer)','<ol><li>Bouton <b>📝 Note de calcul</b> (onglet Fichier ou Contrôles).</li><li>Saisissez chaque départ : moteur (kW), éclairage, chauffage, charge 24 V…, quantité, longueur de câble, démarrage (auto, direct, étoile-triangle, avec variateur).</li><li>Le tableau donne le courant, la <b>section de câble</b> (chute de tension), la protection, le contacteur ou le <b>variateur</b>, l’alimentation 24 V, le différentiel et l’arrivée générale.</li><li><b>⬇ Charger les équipements dans le coffret</b> : l’enveloppe est dimensionnée, les appareils implantés, la puissance câblée avec sa section, et sectionneur / arrêt d’urgence ajoutés sur la porte.</li><li><b>Exporter la note (HTML)</b> pour la joindre au dossier. Résultats indicatifs.</li></ol>'],
 ['sim','2 ter. Simulation (automate, installation)','<ol><li>Placez une <b>CPU Siemens</b> puis collez-lui des cartes DI/DQ sur le rail : elles forment une <b>station</b> (cadre vert) avec adresses %I / %Q automatiques ; elles se déplacent ensemble.</li><li>Câblez les sorties de carte aux bobines de contacteurs <b>24 V (LC1D…BD)</b> ou aux voyants de porte, et les boutons de porte aux entrées.</li><li>Onglet <b>Simulation</b> : <b>Programme</b> (ladder par réseaux, plusieurs blocs, tempos, compteurs, variables nommées), <b>GRAFCET</b> (étapes, actions N/S/R, transitions « ET / OU / NON / 5s »), <b>Installation</b> (cuves, pompes, vannes, capteurs de niveau, moteurs, boutons terrain).</li><li><b>▶ Démarrer</b> : LED des cartes, contacteurs, voyants et process s’animent en temps réel. En vue <b>Porte</b>, cliquez les boutons ; dans <b>Stations / E-S</b>, forcez une entrée.</li><li>Le bouton <b>🎓 Exemple : remplissage de cuve</b> charge un projet complet.</li></ol>'],
 ['poly','2 quater. Projet type : préparation de polymère','<p>Bouton <b>🏭 Projet : préparation de polymère</b> (onglets Aide ou Simulation). Installation : silo de polymère (capteur de présence en fond, vibreur), vis doseuse, soufflerie vers la cuve de préparation, électrovanne d’eau avec pressostat (1,6 à 2 bar), cuve de préparation avec agitateur, pompe de transfert, cuve de stockage. Armoire : automate S7-1500 SP, 5 départs moteurs (GV2 + contacteur 24 V), sectionneur, arrêt d’urgence, marche/arrêt, voyants.</p><p>Le GRAFCET reprend le tableau des conditions :</p><table class="rt"><tr><th>Étape</th><th>Eau</th><th>Soufflage</th><th>Agitateur</th><th>Vis</th><th>Pompe</th><th>Niveau prép.</th><th>Temps</th></tr><tr><td>1 Départ cycle</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>non</td><td>10 %</td><td>0</td></tr><tr><td>2 Dosage</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>non</td><td>26 %</td><td>1\'38</td></tr><tr><td>3 Agitation</td><td>oui</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>57 %</td><td>4\'39 (3 min de dosage)</td></tr><tr><td>4 Fin remplissage</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>non</td><td>94 %</td><td>8\'26</td></tr><tr><td>5 Fin de cycle</td><td>non</td><td>non</td><td>oui</td><td>non</td><td>non</td><td>94 %</td><td>21\'39 (20 min de mélange)</td></tr><tr><td>6 Transfert</td><td>non</td><td>oui</td><td>non</td><td>non</td><td>oui</td><td>94 → 10 %</td><td>7\'07</td></tr></table><p>Lancez la simulation en vitesse ×20 ou ×50 : le cycle complet dure environ 29 minutes simulées. Les niveaux se lisent dans l’onglet Installation, les étapes dans GRAFCET.</p>'],
-['place','3. Placer des équipements','<ol><li>Dans le catalogue (à gauche), utilisez la <b>recherche</b> (référence ou nom, ex. « GV2ME10 », « ATV320 », « PT 10 ») ou ouvrez un groupe.</li><li><b>Glissez</b> la carte de l’appareil sur la zone de travail : il se pose sur le rail le plus proche et s’aimante à son voisin.</li><li>Cliquez un appareil pour afficher ses <b>propriétés</b> à droite : repère (QM1, KM1…), alimentation, commentaire. Le bouton <b>Supprimer</b> ou la touche <b>Suppr</b> l’enlève.</li><li>Pour déplacer : glissez l’appareil. <b>Maj + clic</b> ajoute ou retire de la sélection, un <b>cadre de sélection</b> (clic vide + glisser) sélectionne plusieurs appareils.</li></ol><p>Marques disponibles : Schneider (GV2, iC60, iID, TeSys D, Phaseo, ATV320/ATV630/ATV650), Siemens (ET 200SP, ET 200S, SITOP), Phoenix Contact (borniers). Groupe <b>Borniers sur rail DIN</b> : répartiteurs Ph+N, N, PE, <b>24 V</b>, <b>0 V</b> et 24 V/0 V. Groupe <b>Passe-cloisons · câbles extérieurs</b> : presse-étoupes M16…M40 avec câble de départ moteur (4G), arrivée (3G/5G), commande (7G/12G), 24 V, paire instrumentation, réseau ; se posent le long du bas (ou du haut) du coffret, et la destination / longueur se saisit dans les propriétés (reprise dans le Câbles CSV). Vos propres composants se créent dans l’onglet Bibliothèque.</p>'],
+['place','3. Placer des équipements','<ol><li>Dans le catalogue (à gauche), utilisez la <b>recherche</b> (référence ou nom, ex. « GV2ME10 », « ATV320 », « PT 10 ») ou ouvrez un groupe.</li><li><b>Glissez</b> la carte de l’appareil sur la zone de travail : il se pose sur le rail le plus proche et s’aimante à son voisin.</li><li><b>Relais</b> : groupe « Schneider · Zelio – relais de commande » (RXM 2 et 4 OF, RXG 2 OF, RSB 1 OF, bobines 24 V DC, 48 V DC, 48 V AC et 230 V AC, repère KA, embase ajoutée automatiquement à la nomenclature) ; groupes « Pilz · PNOZ » et « Dold · Safemaster » pour les relais de sécurité (repère KS). Au schéma, un relais de commande est dessiné avec sa bobine A1-A2 et ses inverseurs (x1 commun, x2 repos, x4 travail) ; une sortie d’automate reliée à A1 pilote la bobine dans la simulation.</li><li>Cliquez un appareil pour afficher ses <b>propriétés</b> à droite : repère (QM1, KM1…), alimentation, commentaire. Le bouton <b>Supprimer</b> ou la touche <b>Suppr</b> l’enlève.</li><li>Pour déplacer : glissez l’appareil. <b>Maj + clic</b> ajoute ou retire de la sélection, un <b>cadre de sélection</b> (clic vide + glisser) sélectionne plusieurs appareils.</li></ol><p>Marques disponibles : Schneider (GV2, iC60, iID, TeSys D, Phaseo, ATV320/ATV630/ATV650), Siemens (ET 200SP, ET 200S, SITOP), Phoenix Contact (borniers). Groupe <b>Borniers sur rail DIN</b> : répartiteurs Ph+N, N, PE, <b>24 V</b>, <b>0 V</b> et 24 V/0 V. Groupe <b>Passe-cloisons · câbles extérieurs</b> : presse-étoupes M16…M40 avec câble de départ moteur (4G), arrivée (3G/5G), commande (7G/12G), 24 V, paire instrumentation, réseau ; se posent le long du bas (ou du haut) du coffret, et la destination / longueur se saisit dans les propriétés (reprise dans le Câbles CSV). Vos propres composants se créent dans l’onglet Bibliothèque.</p>'],
 ['edit','4. Édition : copier, aligner, annuler','<ul><li><b>Annuler / Rétablir</b> : Ctrl+Z / Ctrl+Y (historique illimité en session).</li><li><b>Copier / Coller / Dupliquer</b> : Ctrl+C, Ctrl+V, Ctrl+D. Les câbles entre appareils copiés sont recopiés.</li><li><b>Tout sélectionner</b> : Ctrl+A.</li><li><b>Aligner sur le rail</b>, <b>Serrer</b> (supprime les espaces) et <b>Répartir</b> régulièrement s’appliquent à la sélection.</li></ul>'],
 ['duct','5. Goulottes','<p>Les goulottes (canaux de câblage) sont créées automatiquement entre les rails. Vous pouvez les modifier dans l’onglet <b>Câblage</b> :</p><ul><li><b>➕ Goulotte ↔ / ↕</b> ajoute une goulotte horizontale ou verticale.</li><li><b>Glisser</b> une goulotte la déplace, les <b>poignées jaunes</b> à ses extrémités l’allongent. Dans le panneau de droite : longueur, largeur, position, pivoter, supprimer.</li><li><b>Largeur</b> : tapez une valeur ou cliquez une largeur standard (25, 30, 40, 60, 80, 100, 120 mm) ; la goulotte reste centrée sur sa position.</li><li><b>Couleur / usage</b> : gris (standard), <b>rouge – puissance</b>, <b>bleu – commande</b>, orange, vert, noir, blanc, pour séparer les câbles de puissance des câbles de commande. La légende des couleurs apparaît sur le folio d’implantation.</li><li><b>⇉ Appliquer à toutes</b> recopie la largeur et la couleur de la goulotte sélectionnée sur toutes les goulottes du même sens (horizontales ou verticales).</li><li><b>↺ Goulottes auto</b> remet la disposition automatique.</li><li><b>🧰 Câbles en goulotte</b> affiche ou masque les câbles à l’intérieur des goulottes ; <b>✂ Câbles croisés</b> masque les câbles qui se croisent pour y voir clair.</li></ul>'],
 ['wire','6. Câbler','<ol><li>Onglet <b>Câblage</b> : choisissez le <b>type de câble</b> (L1 marron, L2 noir, L3 gris, N bleu, PE vert/jaune, <b>24 V bleu foncé</b>, <b>0 V blanc</b>, signal violet, <b>paire instrumentation 4-20 mA : + rouge / 0 V − blanc</b>, réseau PROFINET…). Le type est <b>choisi automatiquement</b> d’après la borne quand c’est possible (24V, 0V, N, PE, L1…, voies DI/DQ, AI/AQ, I+/I−).</li><li>Cliquez <b>🔌 Câblage : OFF</b> pour passer en ON : toutes les bornes apparaissent avec leur <b>nom écrit à côté</b> (bouton « 🏷 Noms des bornes » pour l’afficher ou le masquer).</li><li>Cliquez une borne puis une deuxième borne : le câble est créé et <b>suit les goulottes par le plus court chemin</b>.</li><li>Survolez une borne ou un câble pour voir tout son chemin. Cliquez un câble pour le sélectionner : dans le panneau de droite, changez son <b>type</b>, son <b>repère</b>, sa <b>section</b>, ajoutez des <b>goulottes à traverser</b> dans l’ordre voulu, ou supprimez-le.</li><li>Vous pouvez aussi <b>glisser le milieu d’un câble sur une goulotte</b> pour l’y faire passer.</li><li>Les ports RJ45 ne se relient qu’à d’autres ports RJ45 (type réseau).</li></ol><p><b>🔢 Repères auto</b> donne W1, W2… aux câbles. <b>Numéroter par potentiel</b> (onglet Contrôles) donne le même numéro à tous les câbles d’un même potentiel électrique, comme en câblage réel.</p>'],
@@ -2241,9 +2294,9 @@ function netsMap(){const par={},f=k=>{if(par[k]===undefined)par[k]=k;return par[
  S.wires.forEach(w=>u(w.a.dev+':'+w.a.t,w.b.dev+':'+w.b.t));S.devs.forEach(d=>{if(ALL[d.ref].kind==='tb')for(let i=0;i<2;i++)u(d.id+':t'+i,d.id+':b'+i)});return f}
 function bindings(){const f=netsMap(),pts=allPts(),r={out:{},inp:{},warn:[]},mroot=new Set();
  S.devs.forEach(d=>{const it=ALL[d.ref];if(it.kind==='cpu')mroot.add(f(d.id+':t1'));if(it.kind==='io'){mroot.add(f(d.id+':t1'));mroot.add(f(d.id+':b1'))}if(it.kind==='psu'){mroot.add(f(d.id+':b2'));mroot.add(f(d.id+':b3'))}});
- const doors=S.door||[],lcs=S.devs.filter(d=>ALL[d.ref].kind==='lc1d');
+ const doors=S.door||[],lcs=S.devs.filter(d=>ALL[d.ref].kind==='lc1d'||ALL[d.ref].sub==='rly'),cT=k=>ALL[k.ref].sub==='rly'?['t0','b0']:['t3','b3'];
  pts.forEach(p=>{const root=f(p.dev+':'+p.term);if(p.dir==='Q'){const tg=[];
-   lcs.forEach(k=>{if(f(k.id+':t3')===root){const ok=mroot.has(f(k.id+':b3'));if(!ok&&simD().strict)r.warn.push(`${k.tag||k.ref} : A2 non relié au 0 V (${p.a})`);else tg.push({k:'dev',id:k.id,ok})}});
+   lcs.forEach(k=>{if(f(k.id+':'+cT(k)[0])===root){const ok=mroot.has(f(k.id+':'+cT(k)[1]));if(!ok&&simD().strict)r.warn.push(`${k.tag||k.ref} : A2 non relié au 0 V (${p.a})`);else tg.push({k:'dev',id:k.id,ok})}});
    doors.forEach(i=>{if(DT[i.type].s==='pl'&&['a','b'].some(t=>f(i.id+':'+t)===root))tg.push({k:'door',id:i.id})});
    r.out[p.a]=tg;if(!tg.length&&!simD().inst.objs.some(q=>q.cmd&&q.cmd.k==='q'&&nrm(q.cmd.v)===p.a)&&S.wires.some(w=>[w.a,w.b].some(e=>e.dev===p.dev&&e.t===p.term)))r.warn.push(`${p.a} câblée mais ne pilote aucune bobine ni voyant reconnu`)}
   else{const tg=[];doors.forEach(i=>{const s=DT[i.type].s;if((s==='pb'||s==='sel'||s==='es')&&(s==='es'?['c0','c1','c2','c3']:['a','b']).some(t=>f(i.id+':'+t)===root))tg.push({k:'door',id:i.id,s})});r.inp[p.a]=tg}});
@@ -2286,7 +2339,7 @@ function simPause(){SIM.run=false;clearInterval(SIM.timer);simUI(true)}
 function simStop(){simPause();resetSim();SIM.B=bindings();simUI(true)}
 // ---- overlays dans la vue armoire
 function simOv(d){if(!(SIM&&(SIM.run||SIM.t>0)))return '';const it=ALL[d.ref],x=d.x,y=d.y,w=it.w,h=it.h;let s='';
- if(it.kind==='lc1d'&&SIM.coil[d.id])s=`<rect x="${x-1.5}" y="${y-1.5}" width="${w+3}" height="${h+3}" rx="3" fill="none" stroke="#33ff77" stroke-width="2.2"/><rect x="${x+w*.3}" y="${y+h*.42}" width="${w*.4}" height="9" rx="2" fill="#16a34a"/><text x="${x+w/2}" y="${y+h*.42+7}" font-size="6.4" fill="#fff" text-anchor="middle" font-weight="700">ON</text>`;
+ if((it.kind==='lc1d'||it.sub==='rly')&&SIM.coil[d.id])s=`<rect x="${x-1.5}" y="${y-1.5}" width="${w+3}" height="${h+3}" rx="3" fill="none" stroke="#33ff77" stroke-width="2.2"/><rect x="${x+w*.3}" y="${y+h*.42}" width="${w*.4}" height="9" rx="2" fill="#16a34a"/><text x="${x+w/2}" y="${y+h*.42+7}" font-size="6.4" fill="#fff" text-anchor="middle" font-weight="700">ON</text>`;
  if(it.kind==='io'){const nch=chOf(it),ty=nch?chPre(it):'';if(nch&&(ty==='DI'||ty==='DQ'||ty==='DO')){const st=stOf(d.id),m=st&&st.mods.find(m=>m.dev===d);if(m){const mh=Math.round(h*.6),lc=Math.min(nch,16),ls=Math.min(2.9,(mh-12-54)/Math.ceil(lc/2));
    m.pts.forEach((p,i)=>{if(i>=16||!SIM.mem[p.a])return;s+=`<rect x="${x+3.2+(i%2)*7}" y="${y+54+Math.floor(i>>1)*ls}" width="1.8" height="1.8" fill="#39ff14" stroke="#b6ffa0" stroke-width=".4"/>`})}}}
  return s}
@@ -2405,7 +2458,7 @@ function instSvg(){const d=simD().inst.objs,live=SIM.t>0||SIM.run;let s=`<defs><
   s+=`<g class="io" data-id="${o.id}" style="cursor:move">${g}</g>`});
  s+=pad;let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;d.forEach(q=>{const w=q.t==='tank'?q.w:40,hh=q.t==='tank'?q.h:40,l=q.t==='tank'?q.x:q.x-30,t=q.t==='tank'?q.y:q.y-30;bx0=Math.min(bx0,l-(q.from==='src'?120:0));by0=Math.min(by0,t-20);bx1=Math.max(bx1,l+w+(q.to==='drain'?130:60));by1=Math.max(by1,t+hh+60)});if(!d.length){bx0=0;by0=0;bx1=600;by1=300}let VW=Math.max(560,bx1-bx0+40),VH=Math.max(260,by1-by0+40),VX=bx0-20,VY=by0-10;if(instVB){VX=instVB[0];VY=instVB[1];VW=instVB[2];VH=instVB[3]}
  return `<svg id="isvg" viewBox="${VX} ${VY} ${VW} ${VH}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><defs><filter id="glow"><feGaussianBlur stdDeviation="4"/></filter></defs>${s}</svg>`}
-function cmdOpts(sel){const k=S.devs.filter(d=>ALL[d.ref].kind==='lc1d').map(d=>`<option value="dev:${d.id}" ${sel&&sel.k==='dev'&&sel.v==d.id?'selected':''}>Contacteur ${esc(d.tag||d.ref)}</option>`),q=allPts().filter(p=>p.dir==='Q').map(p=>`<option value="q:${p.a}" ${sel&&sel.k==='q'&&nrm(sel.v)===p.a?'selected':''}>Sortie %${p.a} (direct)</option>`);return `<option value="">— non commandé —</option>`+k.join('')+q.join('')}
+function cmdOpts(sel){const k=S.devs.filter(d=>ALL[d.ref].kind==='lc1d'||ALL[d.ref].sub==='rly').map(d=>`<option value="dev:${d.id}" ${sel&&sel.k==='dev'&&sel.v==d.id?'selected':''}>${ALL[d.ref].sub==='rly'?'Relais':'Contacteur'} ${esc(d.tag||d.ref)}</option>`),q=allPts().filter(p=>p.dir==='Q').map(p=>`<option value="q:${p.a}" ${sel&&sel.k==='q'&&nrm(sel.v)===p.a?'selected':''}>Sortie %${p.a} (direct)</option>`);return `<option value="">— non commandé —</option>`+k.join('')+q.join('')}
 function instProps(){const o=instById(selI),e=$('ipr');if(!e)return;if(!o){e.innerHTML='<div style="color:#8d98a5">Cliquez un objet pour le configurer. Glissez-le pour le placer.</div>';return}
  const tanks=simD().inst.objs.filter(q=>q.t==='tank'),tk=(v,extra)=>`<option value="">${extra||'—'}</option>`+tanks.map(t=>`<option value="${t.id}" ${String(v)===String(t.id)?'selected':''}>${esc(t.name)}</option>`).join(''),
   inOpt=a=>`<option value="">— non raccordé —</option>`+allPts().filter(p=>p.dir==='I').map(p=>`<option value="${p.a}" ${nrm(a)===p.a?'selected':''}>Entrée %${p.a}</option>`).join('');

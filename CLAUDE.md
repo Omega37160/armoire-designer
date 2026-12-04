@@ -35,6 +35,9 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   gl (passe-cloisons `PCE(...)` : `gl` diamètre, `cab`, `use` mot/arr/cmd/ins/net, `cores` ; posés le long du bas/haut
   du coffret `glY`, dessin `glDraw`, props `dest`/`len`/`side`, section « Câbles extérieurs » de `cableCsv`).
   Répartiteurs `REP(...)` (custom, tagp RD) : Ph+N, N, PE, 24V, 0V, 24V/0V.
+  Relais de commande Zelio : custom `sub:'rly'` (tagp KA, `coil`, `co` = nb d'inverseurs, bornes t0=A1/b0=A2, x1 en haut,
+  x2/x4 en bas ; position des bornes au schéma fixée dans `sterms`, largeur `symW`), embase en accessoire `acc` → `bomRows`.
+  Relais de sécurité Pilz PNOZ / Dold Safemaster : custom `sub:'srly'` (tagp KS, `SRL(...)`). Bobines `rly` pilotées par la simulation (`bindings`).
   Variantes : ic60 + `sw:1` = interrupteur iSW (pas de déclencheur) ; lc1d + `mod:1,poles` = contacteur modulaire iCT
   (bobine toujours t3/b3, 4e pôle = t4/b4) ; custom + `sub` ('lrd','prd','ipc') = dessin dédié ; vfd + `in1` = entrée 1~.
   Préfixes de repère : `TAGP` par kind, ou `tagp` sur l'article. Groupes du catalogue fermés par défaut (`PALOPEN`).
