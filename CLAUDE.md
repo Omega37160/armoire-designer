@@ -39,6 +39,11 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   x2/x4 en bas ; position des bornes au schéma fixée dans `sterms`, largeur `symW`), embase en accessoire `acc` → `bomRows`.
   Cartes de mesure d'énergie ET 200SP : io + `em:1` (bornes u0..u3 = L1/L2/L3/N en haut, i0..i5 = xS1/xS2 en bas,
   BaseUnit en `acc`) ; restent dans la station (`stations`) mais sont exclues de `plcPlan().ids` → dessinées sur les folios de puissance.
+  S7-1500 / ET 200MP (groupe G15, `fam:'1500'`) : cpu (h 147, `eth` ports X1 P1/P2, X2…, acc carte mémoire + rail profilé),
+  io (35 mm, voies sur 2 colonnes du connecteur frontal, L+/M = t0/t1 en bas, acc connecteur 40 pts `S15FC`),
+  PS 25W/60W = custom (bornes bas), PM 1507 = psu ; dessin 3D commun `s15Draw` ; folio cfg affiche « S7-1500 ».
+  Pupitres IHM en façade : entrées `DT` avec `s:'hmi'` + `ref`, `brand`, `fw/fh` (façade), `cw/ch` (découpe), `pw` (W) ;
+  `hmiS(t)`, `dty(t)` (hauteur des bornes), `dHalf(t)` (encombrement pour `addDoor`) ; liste « ＋ Pupitre IHM… » (`#dhmi`).
   Relais de sécurité Pilz PNOZ / Dold Safemaster : custom `sub:'srly'` (tagp KS, `SRL(...)`). Bobines `rly` pilotées par la simulation (`bindings`).
   Variantes : ic60 + `sw:1` = interrupteur iSW (pas de déclencheur) ; lc1d + `mod:1,poles` = contacteur modulaire iCT
   (bobine toujours t3/b3, 4e pôle = t4/b4) ; custom + `sub` ('lrd','prd','ipc') = dessin dédié ; vfd + `in1` = entrée 1~.
