@@ -97,6 +97,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:3px 4px;border-bottom:1p
 @keyframes openR{to{transform:scaleX(-.34)}}
 @keyframes drop{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
 @keyframes blink{50%{opacity:.15}}
+@keyframes tflow{to{stroke-dashoffset:-20}}
+.tflow{animation:tflow .5s linear infinite}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes fade{to{opacity:1}}
 @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -159,6 +161,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:3px 4px;border-bottom:1p
 <div class="tp" data-tab="wire">
  <div class="rg"><div class="rb"><button id="bautolab" title="Donne un repère W1, W2… aux câbles sans repère">🔢 Repères auto</button><button id="bautolab2" title="Renumérote tous les câbles">🔢 Tout renuméroter</button></div><span>Repères</span></div>
  <div class="rg"><div class="rb"><button id="bwire" title="Activer pour relier des bornes">🔌 Câblage : OFF</button><label>Câble <select id="wtype"></select></label></div><span>Câblage</span></div>
+ <div class="rg"><div class="rb"><button id="btube" title="Relier les orifices pneumatiques (passe-cloisons, distributeurs, traitement de l’air) par des tubes posés par-dessus les équipements">🌬 Tuyauterie air : OFF</button><label>Tube <select id="tdia"><option value="4">Ø 4</option><option value="6">Ø 6</option><option value="8" selected>Ø 8</option><option value="10">Ø 10</option><option value="12">Ø 12</option></select></label></div><span>Air comprimé</span></div>
  <div class="rg"><div class="rb"><button id="badh" title="Ajouter une goulotte horizontale">➕ Goulotte ↔</button><button id="badv" title="Ajouter une goulotte verticale">➕ Goulotte ↕</button><button id="bdreset" title="Remplacer les goulottes par une disposition automatique">↺ Goulottes auto</button></div><span>Goulottes</span></div>
  <div class="rg"><div class="rb"><button id="bduct" title="Afficher ou masquer les câbles qui passent dans les goulottes">🧰 Câbles en goulotte</button><button id="btl" title="Afficher le nom de chaque borne à côté de la borne (en mode câblage)">🏷 Noms des bornes</button>
 <button id="bcross" title="Masquer les câbles qui se croisent ou se superposent (survolez une borne pour voir son chemin)">✂ Câbles croisés</button></div><span>Lisibilité</span></div>
@@ -400,7 +403,7 @@ const ALL={};CAT.forEach(g=>g.items.forEach(i=>ALL[i.ref]=i));
 
 // ---------- ÉTAT ----------
 let S={enc:{type:'Coffret',w:600,h:800,d:250,pitch:200},devs:[],wires:[],uid:1};
-let selR=null,sel=null,selW=null,selD=null,ms=new Set(),selDoor=null,wireMode=false,pend=null,mouse=null,zoom=1;const PAD=40,M=25,SC=1.4;var SIM=null;
+let selR=null,sel=null,selW=null,selD=null,ms=new Set(),selDoor=null,wireMode=false,pend=null,mouse=null,zoom=1;let tubeMode=false,tpend=null,selT=null;const PAD=40,M=25,SC=1.4;var SIM=null;
 const $=id=>document.getElementById(id),svg=$('svg');
 const DS=(o)=>({dx:o.d*0.12,dy:-o.d*0.12});
 
@@ -648,7 +651,114 @@ function autoType(l){l=String(l==null?'':l);
  if(l==='N')return 'N (bleu)';if(l==='PE')return 'PE (vert/jaune)';
  if(/(^|\/)L1$|^U1?$/.test(l))return 'L1 (marron)';if(/(^|\/)L2$|^V1?$/.test(l))return 'L2 (noir)';if(/(^|\/)L3$|^W1?$/.test(l))return 'L3 (gris)';
  return ''}
-function delDev(id){S.devs=S.devs.filter(d=>d.id!==id);S.wires=S.wires.filter(w=>w.a.dev!==id&&w.b.dev!==id)}
+// ---------- TUYAUTERIE D'AIR : tubes PU tracés librement PAR-DESSUS les équipements (jamais dans les goulottes) ----------
+const TCOL={bleu:['Bleu','#1f78d1','#0d3f73','BU'],noir:['Noir','#33373c','#0b0c0d','B'],clair:['Translucide','#d6e6f3','#7d97b0','C'],rouge:['Rouge','#d63a2e','#7a1a12','R'],jaune:['Jaune','#e8c22c','#8a6d0a','Y'],vert:['Vert','#2e9e4f','#145a28','G']};
+const TDIA=[4,6,8,10,12],TREF={4:'TU0425',6:'TU0604',8:'TU0805',10:'TU1065',12:'TU1208'},TTH={'G1/8':'01','G1/4':'02','G3/8':'03','G1/2':'04'};
+const TB=()=>S.tubes||(S.tubes=[]);
+function tSel(){return selT!=null&&sel==null&&selW==null&&selD==null&&selDoor==null&&TB().some(t=>t.id===selT)?selT:null}
+// voisin collé du même ensemble (panoplie MLD1 ou ensemble FRL) : s<0 à gauche, s>0 à droite
+function pnNb(d,s){const it=ALL[d.ref],k=it&&pnKey(it);if(!k)return null;const ax=d.y+it.ax;
+ return S.devs.find(o=>{if(o.id===d.id)return false;const oi=ALL[o.ref];return oi&&pnKey(oi)===k&&Math.abs(o.y+oi.ax-ax)<3&&(s<0?Math.abs(o.x+oi.w-d.x)<=3:Math.abs(d.x+it.w-o.x)<=3)})||null}
+// orifices pneumatiques d'un élément : {id,label,x,y,dx,dy,th} (dx=dy=0 : sortie de face, direction libre ; th = filetage pour le raccord)
+function aports(d){const it=ALL[d.ref],P=[];if(!it)return P;const x=d.x,y=d.y,w=it.w,h=it.h;
+ if(it.kind==='gl'){if(it.use!=='pn')return P;const up=d.side==='h';P.push({id:'a',label:'intérieur',x:x+w/2,y:up?y+h:y,dx:0,dy:up?1:-1,th:/^KQ2E/.test(it.ref)?null:'G1/2',bulk:1});return P}
+ if(it.kind!=='pn')return P;
+ if(it.pn==='pv'){const v3=/^3/.test(it.fn||'');
+  if(it.mount==='mld'){const py=y+it.ax+40;if(!v3)P.push({id:'4',label:'4',x:x+w*.3,y:py,dx:0,dy:1,th:'G1/4'});P.push({id:'2',label:'2',x:x+w*.7,y:py,dx:0,dy:1,th:'G1/4'})}
+  else{const bi=it.coils>1,bt=y+30,bb=bi?y+h-30:y+h-4;if(!v3)P.push({id:'4',label:'4',x:x+w*.3,y:bt+40,dx:0,dy:0,th:'G1/4'});P.push({id:'2',label:'2',x:x+w*.7,y:bt+40,dx:0,dy:0,th:'G1/4'});P.push({id:'1',label:'1',x:x+w/2,y:bb-(bi?20:30),dx:0,dy:0,th:'G1/4'})}}
+ if(pnKey(it)==='mld'&&!pnNb(d,-1))P.push({id:'1',label:'1 (alimentation panoplie)',x:x-4.5,y:y+it.ax,dx:-1,dy:0,th:'G1/4'});
+ if(it.pn==='frl'){const ay=y+it.ax,th=(FRS[it.sz]||{}).p;if(!pnNb(d,-1))P.push({id:'in',label:'IN',x,y:ay,dx:-1,dy:0,th});if(!pnNb(d,1))P.push({id:'out',label:'OUT',x:x+w,y:ay,dx:1,dy:0,th})}
+ return P}
+function tport(e){const d=S.devs.find(v=>v.id===e.dev);if(!d)return null;return aports(d).find(q=>q.id===e.p)||null}
+function tendLabel(e){const p=tport(e);return devLabel(e.dev)+(p&&p.bulk?'':':'+(p?p.label.replace(/ \(.*$/,''):'?'))}
+function tubeDesc(t){return tendLabel(t.a)+' → '+tendLabel(t.b)}
+const tName=t=>t.label||'T'+(TB().indexOf(t)+1);
+const bz=(s,u)=>{const v=1-u;return{x:v*v*v*s[0].x+3*v*v*u*s[1].x+3*v*u*u*s[2].x+u*u*u*s[3].x,y:v*v*v*s[0].y+3*v*v*u*s[1].y+3*v*u*u*s[2].y+u*u*u*s[3].y}};
+// tracé : courbe de Bézier qui sort de chaque orifice dans sa direction, passant éventuellement par un point de passage m
+function tubeGeo(t){const a=tport(t.a),b=tport(t.b);if(!a||!b)return null;const D=Math.hypot(b.x-a.x,b.y-a.y)||1,L=Math.max(18,Math.min(90,D*.4)),r=v=>Math.round(v*10)/10;
+ const tg=(p,q)=>p.dx||p.dy?[p.dx,p.dy]:[(q.x-p.x)/(Math.hypot(q.x-p.x,q.y-p.y)||1),(q.y-p.y)/(Math.hypot(q.x-p.x,q.y-p.y)||1)];
+ const m=t.m,da=tg(a,m||b),db=tg(b,m||a),c1={x:a.x+da[0]*L,y:a.y+da[1]*L},c4={x:b.x+db[0]*L,y:b.y+db[1]*L};let segs;
+ if(m){const ux=c4.x-c1.x,uy=c4.y-c1.y,n=Math.hypot(ux,uy)||1,k=Math.max(12,Math.min(Math.hypot(m.x-a.x,m.y-a.y),Math.hypot(m.x-b.x,m.y-b.y))*.45);
+  segs=[[a,c1,{x:m.x-ux/n*k,y:m.y-uy/n*k},m],[m,{x:m.x+ux/n*k,y:m.y+uy/n*k},c4,b]]}else segs=[[a,c1,c4,b]];
+ const d=`M${r(a.x)},${r(a.y)}`+segs.map(s=>`C${r(s[1].x)},${r(s[1].y)} ${r(s[2].x)},${r(s[2].y)} ${r(s[3].x)},${r(s[3].y)}`).join('');
+ let len=0;segs.forEach(s=>{let p=s[0];for(let i=1;i<=24;i++){const q=bz(s,i/24);len+=Math.hypot(q.x-p.x,q.y-p.y);p=q}});
+ return{a,b,d,len,mid:m?{x:m.x,y:m.y}:bz(segs[0],.5)}}
+const tLen=t=>{const G=tubeGeo(t);return G?Math.round(G.len*1.1/10+15)/100:0};// m : tracé + 10 % + 15 cm de mou
+function tCount(){const c={};TB().forEach(t=>[t.a,t.b].forEach(e=>{const k=e.dev+'|'+e.p;c[k]=(c[k]||0)+1}));return c}
+// simulation : orifices sous pression (propagation depuis les passe-cloisons d'arrivée d'air)
+function tPress(){const P=new Set(),key=(d,p)=>d+'|'+p,C=TB(),vp=(SIM&&SIM.vpos)||{},on=c=>SIM&&SIM.coil&&SIM.coil[c];
+ const outs=new Set();S.devs.forEach(d=>{const it=ALL[d.ref];if(it.kind==='pn'&&it.pn==='pv')['2','4'].forEach(p=>outs.add(key(d.id,p)))});
+ const nb=k=>C.filter(t=>key(t.a.dev,t.a.p)===k||key(t.b.dev,t.b.p)===k).map(t=>key(t.a.dev,t.a.p)===k?key(t.b.dev,t.b.p):key(t.a.dev,t.a.p));
+ S.devs.forEach(d=>{if(ALL[d.ref].use==='pn'){const k=key(d.id,'a');if(nb(k).length&&!nb(k).some(q=>outs.has(q)))P.add(k)}});
+ const G=pnGroups();
+ for(let it8=0;it8<12;it8++){const n0=P.size;
+  [...P].forEach(k=>nb(k).forEach(q=>P.add(q)));
+  G.forEach(g=>{if(g.k==='mld'){if(!P.has(key(g.devs[0].id,'1')))return;g.devs.forEach(d=>sup(d))}
+   else{const f=g.devs[0],l=g.devs[g.devs.length-1];if(P.has(key(f.id,'in'))&&g.devs.every(d=>ALL[d.ref].fr!=='AV'||on(d.id)))P.add(key(l.id,'out'))}});
+  S.devs.forEach(d=>{const it=ALL[d.ref];if(it.kind==='pn'&&it.pn==='pv'&&it.mount!=='mld'&&P.has(key(d.id,'1')))sup(d)});
+  if(P.size===n0)break}
+ function sup(d){const it=ALL[d.ref];if(it.pn!=='pv')return;const v=vp[d.id]!=null?vp[d.id]:(it.coils<2?12:0),fn=it.fn||'';
+  if(/^3/.test(fn)){if(v===14)P.add(key(d.id,'2'));return}
+  if(v===14)P.add(key(d.id,'4'));else if(v===12)P.add(key(d.id,'2'));else if(fn==='53P'){P.add(key(d.id,'4'));P.add(key(d.id,'2'))}}
+ return P}
+function drawTubes(){const T=TB();if(!T.length&&!tubeMode)return '';let s='';const ts=tSel(),run=SIM&&(SIM.run||SIM.t>0),PR=run?tPress():null;
+ T.forEach(t=>{const G=tubeGeo(t);if(!G)return;const c=TCOL[t.col]||TCOL.bleu,w=t.d||8,sl=t.id===ts,cl=t.col==='clair',pr=PR&&(PR.has(t.a.dev+'|'+t.a.p)||PR.has(t.b.dev+'|'+t.b.p));
+  s+=`<g class="tg" data-tid="${t.id}" pointer-events="none">`+(sl?`<path d="${G.d}" fill="none" stroke="#ffcc00" stroke-width="${w+5}" stroke-linecap="round" opacity=".85"/>`:'')
+   +`<path d="${G.d}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="${w}" stroke-linecap="round" transform="translate(2,3)"/>`
+   +`<path d="${G.d}" fill="none" stroke="${c[2]}" stroke-width="${w}" stroke-linecap="round" opacity="${cl?.6:1}"/><path d="${G.d}" fill="none" stroke="${c[1]}" stroke-width="${w*.74}" stroke-linecap="round" opacity="${cl?.7:1}"/>`
+   +`<path d="${G.d}" fill="none" stroke="#fff" stroke-opacity="${cl?.6:.32}" stroke-width="${Math.max(.6,w*.16)}" stroke-linecap="round"/>`
+   +(pr?`<path class="tflow" d="${G.d}" fill="none" stroke="#9ff0ff" stroke-width="${Math.max(1.2,w*.34)}" stroke-dasharray="3 7" stroke-linecap="round"/>`:'')
+   +[G.a,G.b].map(p=>`<circle cx="${p.x}" cy="${p.y}" r="${w*.72+1.4}" fill="#c9ced3" stroke="#5d646b" stroke-width=".6"/><circle cx="${p.x}" cy="${p.y}" r="${w*.72}" fill="none" stroke="#e98b1c" stroke-width="1.1"/><circle cx="${p.x}" cy="${p.y}" r="${w*.4}" fill="${c[1]}" stroke="${c[2]}" stroke-width=".4"/>`).join('')
+   +(t.label||sl?`<text x="${G.mid.x}" y="${G.mid.y-w/2-2.5}" font-size="6.5" text-anchor="middle" font-family="Segoe UI,Arial" font-weight="700" fill="#0d3f73" paint-order="stroke" stroke="#fff" stroke-width="2">${esc(tName(t))} · Ø${w}</text>`:'')+`</g>`
+   +`<path class="thit" data-tid="${t.id}" d="${G.d}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${w+8}" style="cursor:${tubeMode?'pointer':'move'}"><title>Tube ${esc(tName(t))} · Ø${w} mm · ${esc(tubeDesc(t))} · ${String(tLen(t)).replace('.',',')} m</title></path>`
+   +(sl?`<circle class="tmh" data-tid="${t.id}" cx="${G.mid.x}" cy="${G.mid.y}" r="5" fill="#ffcc00" stroke="#333" stroke-width="1" style="cursor:move"><title>Glisser pour faire passer le tube ailleurs</title></circle>`:'')});
+ if(tubeMode){const C=tCount();S.devs.forEach(d=>aports(d).forEach(p=>{const n=C[d.id+'|'+p.id]||0,on=tpend&&tpend.dev===d.id&&tpend.p===p.id;
+  s+=`<circle class="aport" cx="${p.x}" cy="${p.y}" r="4.6" data-d="${d.id}" data-p="${p.id}" fill="${on?'#ffcc00':n?'#4d9fff':'#fff'}" stroke="#1f78d1" stroke-width="1.6" style="cursor:crosshair"><title>${esc(devLabel(d.id))} : orifice ${esc(p.label)}${n?' ('+n+' tube'+(n>1?'s':'')+')':' (libre)'}</title></circle>`
+   +(p.bulk?'':`<text x="${p.x+6}" y="${p.y-5}" font-size="5.5" font-family="Segoe UI,Arial" font-weight="700" fill="#0d3f73" paint-order="stroke" stroke="#fff" stroke-width="1.6" pointer-events="none">${esc(p.label.replace(/ \(.*$/,''))}</text>`)}));
+  if(tpend){const a=tport(tpend);if(a)s+=`<line id="trb" x1="${a.x}" y1="${a.y}" x2="${mouse?mouse.x:a.x}" y2="${mouse?mouse.y:a.y}" stroke="#1f78d1" stroke-width="2.4" stroke-dasharray="5 3" pointer-events="none"/>`}}
+ return s}
+function portClick(did,pid){const cur={dev:did,p:pid},same=(p,q)=>p.dev===q.dev&&p.p===q.p;
+ if(!tpend){tpend=cur;mouse=null;render();return}
+ const p=tpend;tpend=null;if(same(p,cur)||!tport(p)||!tport(cur)){render();return}
+ if(TB().some(t=>(same(t.a,p)&&same(t.b,cur))||(same(t.a,cur)&&same(t.b,p)))){render();return}
+ const id=S.uid++;TB().push({id,a:p,b:cur,d:+$('tdia').value||8,col:'bleu',label:''});selT=id;sel=null;selW=null;selD=null;selDoor=null;selR=null;render()}
+function startTubeDrag(ev,id){const t=TB().find(v=>v.id===id);if(!t)return;sel=null;selW=null;selD=null;selDoor=null;selR=null;ms.clear();selT=id;const p0=pt(ev);let moved=false;render();
+ const mv=q=>{const c=pt(q);if(!moved&&Math.hypot(c.x-p0.x,c.y-p0.y)<3)return;moved=true;t.m={x:Math.round(c.x),y:Math.round(c.y)};render()};
+ const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up)};
+ window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up)}
+function tubeDel(id){S.tubes=TB().filter(t=>t.id!==id);if(selT===id)selT=null;render()}
+function setTubeMode(on){tubeMode=on;tpend=null;if(on&&wireMode){wireMode=false;pend=null;$('bwire').textContent='🔌 Câblage : OFF';$('bwire').style.background=''}
+ $('btube').textContent='🌬 Tuyauterie air : '+(on?'ON':'OFF');$('btube').style.background=on?'#1f78d1':'';
+ $('status').textContent=on?'Tuyauterie air : cliquez un orifice (rond bleu), puis un autre, pour poser un tube · il passe par-dessus les équipements, jamais dans les goulottes · glissez un tube pour changer son trajet · Échap = annuler':STATUS0;render()}
+function renderTubeProps(t){const G=tubeGeo(t);
+ $('props').innerHTML=`<b>Tube ${esc(tName(t))}</b><br><small style="color:#8d98a5">${esc(tubeDesc(t))}</small>
+ <div class="f">Diamètre extérieur<select id="tdd">${TDIA.map(v=>`<option value="${v}" ${v===(t.d||8)?'selected':''}>Ø ${v} mm</option>`).join('')}</select></div>
+ <div class="f">Couleur<select id="tcc">${Object.entries(TCOL).map(([k,c])=>`<option value="${k}" ${k===(t.col||'bleu')?'selected':''}>${c[0]}</option>`).join('')}</select></div>
+ <div class="f">Repère<input id="tll" value="${esc(t.label||'')}" placeholder="ex : ${esc(tName(t))}"></div>
+ <div class="f">Longueur à couper : <b>${String(tLen(t)).replace('.',',')} m</b><br><small style="color:#8d98a5">${G?'tracé '+Math.round(G.len)+' mm + 10 % + 15 cm de mou':'orifice introuvable'}</small></div>
+ <button id="tstr" title="Supprime le point de passage">⟲ Redresser</button> <button id="tdel">Supprimer le tube</button>
+ <p style="color:#8d98a5;font-size:12px">Le tube est posé par-dessus les équipements (il ne passe jamais dans les goulottes). Glissez-le, ou sa poignée jaune, pour le faire passer où vous voulez.</p>`;
+ $('tdd').onchange=()=>{t.d=+$('tdd').value;render()};$('tcc').onchange=()=>{t.col=$('tcc').value;render()};$('tll').onchange=()=>{t.label=$('tll').value.trim();render()};
+ $('tstr').onclick=()=>{delete t.m;render()};$('tdel').onclick=()=>tubeDel(t.id)}
+function tubeList(){const T=TB();if(!T.length)return;
+ $('bom').insertAdjacentHTML('beforeend','<h3>Tuyauterie air ('+T.length+')</h3><table>'+T.map(t=>{const c=TCOL[t.col]||TCOL.bleu;return `<tr data-tid="${t.id}" style="cursor:pointer;${t.id===tSel()?'background:#3a3320':''}"><td style="width:14px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c[1]};border:1px solid ${c[2]}"></span></td><td>${esc(tName(t))} · Ø${t.d||8}<br><small style="color:#8d98a5">${esc(tubeDesc(t))} · ${String(tLen(t)).replace('.',',')} m</small></td></tr>`}).join('')+'</table>');
+ $('bom').querySelectorAll('tr[data-tid]').forEach(r=>r.onclick=()=>{selT=+r.dataset.tid;sel=null;selW=null;selD=null;selDoor=null;selR=null;ms.clear();render()})}
+// nomenclature : couronnes de tube (20 m) par Ø et couleur, raccords instantanés côté orifices, tés si plusieurs tubes sur un orifice
+function tubeBom(pa){const L={};TB().forEach(t=>{const k=(t.d||8)+'|'+(t.col||'bleu');L[k]=(L[k]||0)+tLen(t)});
+ Object.entries(L).forEach(([k,m])=>{const [d,c]=k.split('|'),C=TCOL[c]||TCOL.bleu,ref=TREF[d]+C[3]+'-20';
+  pa(ref,'Tube polyuréthane Ø'+d+' '+C[0].toLowerCase()+', couronne de 20 m (réf. à vérifier)','SMC',String(Math.round(m*10)/10).replace('.',',')+' m de tube utilisés',Math.max(1,Math.ceil(m/20)))});
+ const C=tCount(),seen=new Set();TB().forEach(t=>[t.a,t.b].forEach(e=>{const p=tport(e);if(!p)return;const dd=String(t.d||8).padStart(2,'0');
+  const k=e.dev+'|'+e.p;if(seen.has(k))return;seen.add(k);
+  if(p.th){const ref='KQ2H'+dd+'-'+(TTH[p.th]||'02')+'AS';pa(ref,'Raccord instantané droit mâle '+p.th+' → tube Ø'+(t.d||8)+' (réf. à vérifier)','SMC','Raccord d’orifice',1)}
+  if(C[k]>1)pa('KQ2T'+dd+'-00A','Té instantané tube Ø'+(t.d||8)+' (réf. à vérifier)','SMC','Dérivation sur un orifice',C[k]-1)}))}
+function tubeChecks(add){const T=TB();if(!T.length)return;const C=tCount();
+ T.forEach(t=>{if(!tport(t.a)||!tport(t.b))add('warn',`Tube ${tName(t)} : un de ses orifices n’existe plus (élément déplacé dans une panoplie / un ensemble, ou supprimé) – supprimez ou refaites ce tube.`);
+  [t.a,t.b].forEach(e=>{const d=S.devs.find(v=>v.id===e.dev),it=d&&ALL[d.ref];if(it&&it.use==='pn'){const m=/Ø\s*(\d+)/.exec(it.cab||'');if(m&&+m[1]!==(t.d||8))add('warn',`Tube ${tName(t)} Ø${t.d||8} sur le passe-cloison ${d.tag||it.ref} prévu pour un tube Ø${m[1]}.`)}})});
+ Object.entries(C).forEach(([k,n])=>{if(n<2)return;const [dv,p]=k.split('|');add('info',`Orifice ${tendLabel({dev:+dv,p})} : ${n} tubes → un té est ajouté à la nomenclature.`)});
+ S.devs.forEach(d=>{const it=ALL[d.ref];if(it.kind!=='pn'&&it.use!=='pn')return;const fr=aports(d).filter(p=>!C[d.id+'|'+p.id]);
+  if(fr.length)add('info',`${d.tag||it.ref} : orifice${fr.length>1?'s':''} ${fr.map(p=>p.label.replace(/ \(.*$/,'')).join(', ')} sans tube.`)});
+ add('ok',`Tuyauterie air : ${T.length} tube(s), ${String(Math.round(T.reduce((s,t)=>s+tLen(t),0)*10)/10).replace('.',',')} m au total, posés par-dessus les équipements (hors goulottes).`)}
+function delDev(id){S.devs=S.devs.filter(d=>d.id!==id);S.wires=S.wires.filter(w=>w.a.dev!==id&&w.b.dev!==id);if(S.tubes)S.tubes=S.tubes.filter(t=>t.a.dev!==id&&t.b.dev!==id)}
 function chOf(it){return it.kind==='io'?((it.name.match(/(\d+)x/)||it.name.match(/^(\d+)(?:DI|DO)/)||[0,0])[1]|0):0}
 function chPre(it){return (it.name.match(/(DI|DQ|DO|AI|AQ)/)||[0,'C'])[1]}
 function terms(dv){const it=ALL[dv.ref],x=dv.x,y=dv.y,w=it.w,h=it.h,k=it.kind,T=[];
@@ -1151,6 +1261,7 @@ function implSvg(){const e=S.enc,W=e.w,H=e.h,sv={sel,selW,selD,selDoor,m:[...ms]
  try{inner+=`<rect width="${W}" height="${H}" fill="#f1f2f3" stroke="#111" stroke-width="2.5"/><rect x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" fill="#fff" stroke="#555" stroke-width="1"/>`;
   railObjs().forEach(r=>{inner+=`<rect x="${r.x1}" y="${r.y-17.5}" width="${r.x2-r.x1}" height="35" fill="#e3e5e7" stroke="#80858a" stroke-width=".6"/>`});
   inner+=drawDucts();S.devs.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(d=>{inner+=drawDev(d)});
+  {const tm=tubeMode,sr=SIM;tubeMode=false;SIM=null;try{inner+=pnFrames()+drawTubes().replace(/<path class="thit"[\s\S]*?<\/path>/g,'')}finally{tubeMode=tm;SIM=sr}}
   S.devs.forEach(d=>{const it=ALL[d.ref];if(it.kind==='tb')return;inner+=`<text x="${d.x+it.w/2}" y="${d.y-4}" font-size="11" text-anchor="middle" font-family="Arial" fill="#111" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3">-${esc(d.tag||'')}</text>`})}
  finally{sel=sv.sel;selW=sv.selW;selD=sv.selD;selDoor=sv.selDoor;sv.m.forEach(x=>ms.add(x));viewMode=sv.vm}
  const ax=120,ay=60,aw=FW-ax-230,ah=FCY1-ay-36,s=Math.min(aw/W,ah/H),ox=ax+(aw-W*s)/2,oy=ay,X=x=>ox+x*s,Y=y=>oy+y*s;
@@ -1545,11 +1656,13 @@ function render(){
  if(viewMode==='open')g+=drawOpenDoors();
  g+=txt(W/2,-8,`${e.type} ${W}×${H}×${e.d} mm`,10,'#aab',0)+`</g><g transform="translate(${ox},${oy})">`;
  S.devs.slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach(d=>g+=drawDev(d)+simOv(d));
- g+=stFrames()+pnFrames()+drawWires()+drawTerms()+drawDuctHandles()+drawRailHandles();
+ g+=stFrames()+pnFrames()+drawWires()+drawTubes()+drawTerms()+drawDuctHandles()+drawRailHandles();
  svg.innerHTML=g+'</g>';
  svg.querySelectorAll('.dev').forEach(el=>el.addEventListener('pointerdown',ev=>startDrag(ev,+el.dataset.id)));
  svg.querySelectorAll('.term').forEach(el=>el.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();if(wireMode)termClick(+el.dataset.d,el.dataset.t);else if(el.dataset.door){selDoor=+el.dataset.d;sel=null;render()}else startDrag(ev,+el.dataset.d)}));
  svg.querySelectorAll('.di').forEach(el=>el.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();if(wireMode)return;sel=null;selW=null;selD=null;selDoor=+el.dataset.id;render()}));
+ svg.querySelectorAll('.aport').forEach(el=>el.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();portClick(+el.dataset.d,el.dataset.p)}));
+ svg.querySelectorAll('.thit,.tmh').forEach(el=>el.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();startTubeDrag(ev,+el.dataset.tid)}));
  svg.querySelectorAll('.whit').forEach(el=>el.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();startWireDrag(ev,+el.dataset.wid)}));
  svg.querySelectorAll('.duct .dr').forEach(el=>el.addEventListener('pointerdown',ev=>{if(wireMode)return;ev.stopPropagation();ev.preventDefault();startDuctDrag(ev,+el.parentNode.dataset.id)}));
  svg.querySelectorAll('.dh').forEach(el=>el.addEventListener('pointerdown',ev=>{ev.stopPropagation();ev.preventDefault();startDuctResize(ev,+el.dataset.id,el.dataset.end)}));
@@ -1580,7 +1693,7 @@ function pt(ev){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const
 function place(ref,p){if(!is3())setView('3d');const it=ALL[ref];const d={id:S.uid++,ref,x:p.x-it.w/2,y:p.y-it.h/2,tag:nextTag(it),ph:it.ph,note:''};snap(d);if(it.kind==='pn'&&p.auto&&pnFree(d))pnSnap(d);else if(it.kind==='pn'&&p.auto)toast('Pas de place libre hors des rails et goulottes : la pneumatique se visse sur le fond. Raccourcissez ou supprimez un rail pour lui faire de la place.');S.devs.push(d);sel=d.id;selD=null;selDoor=null;check();render()}
 let drag=null;
 function startDrag(ev,id){ev.preventDefault();selW=null;selD=null;selDoor=null;selR=null;
- if(wireMode){sel=id;render();return}
+ if(wireMode||tubeMode){sel=id;render();return}
  if(ev.shiftKey){const g=grp();if(g.has(id)){ms.delete(id);if(sel===id)sel=null}else{if(sel!=null)ms.add(sel);sel=id}render();return}
  const g0=grp();if(!g0.has(id)||g0.size<2){ms.clear();sel=id}else if(sel!==id){if(sel!=null)ms.add(sel);ms.delete(id);sel=id}
  const G=S.devs.filter(v=>grp().has(v.id)),d=S.devs.find(v=>v.id===id),p=pt(ev),st=G.map(o=>({x:o.x,y:o.y})),x0=d.x,y0=d.y;
@@ -1595,8 +1708,8 @@ svg.addEventListener('dragover',e=>e.preventDefault());
 svg.addEventListener('drop',e=>{e.preventDefault();const r=e.dataTransfer.getData('text/plain');if(!ALL[r])return;if(viewMode==='sch'){schPlace(r,e);return}if(!is3())return;place(r,pt(e))});
 svg.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.dev'))return;
  if(viewMode==='door'){selDoor=null;render();return}
- sel=null;selW=null;selD=null;selDoor=null;selR=null;schSel=null;pend=null;if(!e.shiftKey)ms.clear();render();
- if(!is3()||wireMode)return;
+ sel=null;selW=null;selD=null;selDoor=null;selR=null;selT=null;schSel=null;pend=null;tpend=null;if(!e.shiftKey)ms.clear();render();
+ if(!is3()||wireMode||tubeMode)return;
  const p0=pt(e);let band=null,moved=false;
  const mv=q=>{const p=pt(q);if(!moved&&Math.hypot(p.x-p0.x,p.y-p0.y)<4)return;moved=true;
   if(!band){band=document.createElementNS('http://www.w3.org/2000/svg','rect');band.setAttribute('fill','#4d9fff33');band.setAttribute('stroke','#4d9fff');band.setAttribute('stroke-dasharray','4 3');band.setAttribute('pointer-events','none');svg.appendChild(band)}
@@ -1605,9 +1718,10 @@ svg.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.d
   const p=pt(q),x1=Math.min(p.x,p0.x),x2=Math.max(p.x,p0.x),y1=Math.min(p.y,p0.y),y2=Math.max(p.y,p0.y);
   S.devs.forEach(d=>{const it=ALL[d.ref];if(d.x<x2&&d.x+it.w>x1&&d.y<y2&&d.y+it.h>y1)ms.add(d.id)});render()};
  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up)});
-svg.addEventListener('pointermove',e=>{if(!pend)return;mouse=pt(e);const rb=$('rb');if(rb){rb.setAttribute('x2',mouse.x);rb.setAttribute('y2',mouse.y)}});
+svg.addEventListener('pointermove',e=>{if(tpend){mouse=pt(e);const tb=$('trb');if(tb){tb.setAttribute('x2',mouse.x);tb.setAttribute('y2',mouse.y)}}if(!pend)return;mouse=pt(e);const rb=$('rb');if(rb){rb.setAttribute('x2',mouse.x);rb.setAttribute('y2',mouse.y)}});
 window.addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(document.activeElement.tagName))return;
- if(e.key==='Escape'){pend=null;render()}
+ if(e.key==='Escape'){pend=null;tpend=null;render()}
+ if(e.key==='Delete'&&tSel()!=null&&is3()){tubeDel(selT);return}
  if(e.key==='Delete'&&selD){delDuct(selD);return}
  if(e.key==='Delete'&&selR!=null&&sel==null&&selW==null&&is3()){railDel(selR);return}
  if(e.key==='Delete'&&selW){S.wires=S.wires.filter(w=>w.id!==selW);selW=null;render()}
@@ -1642,6 +1756,7 @@ function renderProps(){
   $('dx').onchange=()=>{du.x=+$('dx').value||0;up()};$('dy').onchange=()=>{du.y=+$('dy').value||0;up()};
   $('drot').onclick=()=>{const cx=du.x+du.w/2,cy=du.y+du.h/2,w=du.w;du.w=du.h;du.h=w;du.x=Math.round((cx-du.w/2)/5)*5;du.y=Math.round((cy-du.h/2)/5)*5;up()};
   $('ddel').onclick=()=>delDuct(du.id);return}
+ {const ts=tSel();if(ts!=null){renderTubeProps(TB().find(t=>t.id===ts));return}}
  if(selR!=null&&sel==null&&selW==null){const R=railObjs().find(r=>r.id===selR);if(R){renderRailProps(R);return}selR=null}
  const wr=S.wires.find(v=>v.id===selW);
  if(wr){$('props').innerHTML=`<b>Câble ${wr.label||'#'+wr.id}</b><br><small style="color:#8d98a5">${wireDesc(wr)}</small>
@@ -1692,9 +1807,9 @@ function bomRows(){const m={};S.devs.forEach(d=>{m[d.ref]=(m[d.ref]||0)+1});cons
   pa(c.ref,'Bobine Ø22 mm '+c.n+' · 100 % ED (réf. à vérifier)','Socafluid','Bobine de distributeur',it.coils);pa(PNCONN.ref,PNCONN.name+' (réf. à vérifier)',PNCONN.brand,'Connecteur de bobine',it.coils)});
  pnGroups().forEach(G=>{if(G.k==='mld')pa('MLD1-EXT','Kit de plaques d’extrémité pour panoplie MLD1 (alimentation 1, échappements 3 / 5) – réf. à vérifier','AZ Pneumatica','Panoplie '+G.id,1);
   else if(G.devs.length>1){const f=FRS[ALL[G.devs[0].ref].sz];pa(f.y,'Entretoise de liaison modulaire avec équerre '+f.y+' (réf. à vérifier)','SMC','Ensemble '+G.id,G.devs.length-1)}});
- Object.values(px).forEach(r=>rows.push(r));
+ tubeBom(pa);Object.values(px).forEach(r=>rows.push(r));
  const mg=[];rows.forEach(r=>{const o=mg.find(x=>x.ref===r.ref);if(o){o.q+=r.q;if(o.ref===MLD1.ref)o.it={...o.it,name:MLD1.name,desc:'Embases des distributeurs et postes de réserve'}}else mg.push(r)});return mg}
-function renderBom(){renderBom0();wireList()}
+function renderBom(){renderBom0();wireList();if(is3())tubeList()}
 function renderBom0(){const r=bomRows();$('bom').innerHTML=r.length?`<table><tr><th>Qté</th><th>Référence</th></tr>${r.map(x=>`<tr><td>${x.q}</td><td>${x.ref}<br><small style="color:#8d98a5">${x.it.name}</small></td></tr>`).join('')}</table><p>Total : ${S.devs.length+(S.door||[]).length} équipement(s)</p>`:'<span style="color:#8d98a5">Vide</span>'}
 
 // ---------- PALETTE ----------
@@ -1715,8 +1830,8 @@ $('fit').onclick=fit;$('zin').onclick=()=>{zoom*=1.2;render()};$('zout').onclick
 $('bnew').onclick=newProject;
 function newProject(){if(!confirm('Nouveau projet : tout effacer (appareils, câbles, éléments de porte, nom et infos du projet) ?'))return;
  try{if(SIM&&SIM.run)simPause()}catch(e){}
- const e0=S.enc||{};S={enc:{type:e0.type||'Coffret',w:e0.w||600,h:e0.h||800,d:e0.d||250,pitch:e0.pitch||200},devs:[],wires:[],door:[],uid:1,cabs:[{name:'Coffret 1'}],cur:0};
- ensureDucts();sel=null;selW=null;selD=null;selDoor=null;selR=null;schSel=null;schF=0;ms.clear();pend=null;try{simStop()}catch(e){}sync();histReset();fit();toast('Nouveau projet.')}
+ const e0=S.enc||{};S={enc:{type:e0.type||'Coffret',w:e0.w||600,h:e0.h||800,d:e0.d||250,pitch:e0.pitch||200},devs:[],wires:[],tubes:[],door:[],uid:1,cabs:[{name:'Coffret 1'}],cur:0};
+ ensureDucts();selT=null;tpend=null;sel=null;selW=null;selD=null;selDoor=null;selR=null;schSel=null;schF=0;ms.clear();pend=null;try{simStop()}catch(e){}sync();histReset();fit();toast('Nouveau projet.')}
 function dl(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()}
 $('bsave').onclick=()=>dl('armoire.json',JSON.stringify(S,null,1),'application/json');
 $('bload').onclick=()=>$('fl').click();
@@ -1736,7 +1851,9 @@ function setView(v){viewMode=v;pend=null;
 $('bview').onclick=()=>setView(viewMode==='sch'?'3d':'sch');
 function loadImgs(){Object.keys(ALL).forEach(r=>{const u='images/'+encodeURIComponent(r.replace(/[\/\\]/g,'_'))+'.png',i=new Image();i.onload=()=>{IMG[r]=u;renderPal();render()};i.src=u})}
 $('wtype').innerHTML=Object.keys(WT).map(k=>`<option>${k}</option>`).join('');$('wtype').onchange=()=>$('wtype').blur();
-$('bwire').onclick=()=>{wireMode=!wireMode;pend=null;$('bwire').textContent='🔌 Câblage : '+(wireMode?'ON':'OFF');$('bwire').style.background=wireMode?'#b45309':'';
+$('btube').onclick=()=>setTubeMode(!tubeMode);
+$('tdia').onchange=()=>{const t=TB().find(v=>v.id===tSel());if(t){t.d=+$('tdia').value;render()}$('tdia').blur()};
+$('bwire').onclick=()=>{if(tubeMode&&!wireMode){tubeMode=false;tpend=null;$('btube').textContent='🌬 Tuyauterie air : OFF';$('btube').style.background=''}wireMode=!wireMode;pend=null;$('bwire').textContent='🔌 Câblage : '+(wireMode?'ON':'OFF');$('bwire').style.background=wireMode?'#b45309':'';
  $('status').textContent=wireMode?'Mode câblage : cliquez une borne, puis une autre, pour tirer un câble · Échap = annuler · clic sur un câble puis Suppr = le supprimer':STATUS0;render()};
 $('bwcsv').onclick=()=>dl('cables.csv','﻿Repère;Origine;Destination;Type\n'+S.wires.map((w,i)=>[w.label||'W'+(i+1),endLabel(w.a),endLabel(w.b),w.type].join(';')).join('\n'),'text/csv');
 function syncOpts(){const o=O();
@@ -1783,7 +1900,7 @@ const groupDevs=()=>{const g=grp();return S.devs.filter(d=>g.has(d.id))};
 function snapY(m){if(ALL[m.ref].kind==='gl'){m.y=glY(m);return}if(ALL[m.ref].kind==='pn'){pnSnap(m);return}const it=ALL[m.ref],R=railNear(m.y+it.h/2);m.y=Math.round(R.y-it.h/2);m.x=Math.max(R.x1+2,Math.min(R.x2-it.w,m.x))}
 function railOfDev(d){const rl=rails(),cy=d.y+ALL[d.ref].h/2;let b=0;rl.forEach((r,i)=>{if(Math.abs(r-cy)<Math.abs(rl[b]-cy))b=i});return b}
 function copySel(){const ds=groupDevs();if(!ds.length){toast('Sélectionnez d’abord un ou plusieurs équipements.');return false}
- const ids=new Set(ds.map(d=>d.id));CLIP={devs:JSON.parse(JSON.stringify(ds)),wires:JSON.parse(JSON.stringify(S.wires.filter(w=>ids.has(w.a.dev)&&ids.has(w.b.dev))))};
+ const ids=new Set(ds.map(d=>d.id));CLIP={devs:JSON.parse(JSON.stringify(ds)),wires:JSON.parse(JSON.stringify(S.wires.filter(w=>ids.has(w.a.dev)&&ids.has(w.b.dev)))),tubes:JSON.parse(JSON.stringify(TB().filter(t=>ids.has(t.a.dev)&&ids.has(t.b.dev))))};
  toast(ds.length+' équipement(s) copié(s) · Ctrl+V pour coller');return true}
 function pasteSel(){if(!CLIP){toast('Rien à coller.');return}if(!is3())setView('3d');
  const e=S.enc,minX=Math.min(...CLIP.devs.map(d=>d.x)),maxX=Math.max(...CLIP.devs.map(d=>d.x+ALL[d.ref].w));
@@ -1791,6 +1908,7 @@ function pasteSel(){if(!CLIP){toast('Rien à coller.');return}if(!is3())setView(
  const map={},ids=[];
  CLIP.devs.forEach(d=>{const n={...d,id:S.uid++,x:d.x+dx,y:d.y+dy};n.tag=nextTag(ALL[d.ref]);delete n.bad;delete n.sp;S.devs.push(n);map[d.id]=n.id;ids.push(n.id)});
  CLIP.wires.forEach(w=>S.wires.push({...JSON.parse(JSON.stringify(w)),id:S.uid++,a:{dev:map[w.a.dev],t:w.a.t},b:{dev:map[w.b.dev],t:w.b.t}}));
+ (CLIP.tubes||[]).forEach(t=>{const n={...JSON.parse(JSON.stringify(t)),id:S.uid++,a:{dev:map[t.a.dev],p:t.a.p},b:{dev:map[t.b.dev],p:t.b.p},label:''};if(n.m)n.m={x:n.m.x+dx,y:n.m.y+dy};TB().push(n)});
  sel=null;selW=null;ms=new Set(ids);check();render()}
 function delGroup(){const g=grp();if(!g.size)return;g.forEach(id=>delDev(id));sel=null;ms.clear();check();render()}
 function alignRail(){const G=groupDevs();G.forEach(snapY);check();render()}
@@ -1934,6 +2052,7 @@ function runChecks(){const R=[],add=(s,t)=>R.push([s,t]);const C=connMap();
   if(ri>=0)add('warn',`${devLabel(d.id)} (${d.ref}) est posé sur le rail ${ri+1} : la pneumatique se visse sur le fond, raccourcissez ou supprimez ce rail.`)});
  pnGroups().forEach(G=>{if(G.k==='mld')add('info',`${G.id} : panoplie MLD1 de ${G.devs.length} poste(s) (${G.devs.map(d=>d.tag||d.ref).join(', ')}) · alimentation 1 et échappements 3 / 5 par les plaques d’extrémité.`);
   else if(G.devs.length>1)add('info',`${G.id} : ensemble de traitement d’air ${G.devs.map(d=>ALL[d.ref].fr+ALL[d.ref].sz).join(' → ')} (${G.devs.length-1} entretoise(s) de liaison).`)});
+ tubeChecks(add);
  if(!R.some(r=>r[0]==='err'||r[0]==='warn'))add('ok','Aucun problème bloquant détecté.');
  return R}
 function showChecks(){const R=runChecks(),ic={err:'✖',warn:'⚠',info:'ℹ',ok:'✔'},co={err:'#ff6b6b',warn:'#ffb454',info:'#7fb7ff',ok:'#3dcd58'};
@@ -2072,10 +2191,10 @@ function renderGroupProps(){const n=grp().size;$('props').innerHTML=`<b>${n} éq
  $('g_al').onclick=alignRail;$('g_pk').onclick=packSel;$('g_ds').onclick=distSel;$('g_cp').onclick=copySel;$('g_dl').onclick=delGroup}
 
 // ---------- plusieurs coffrets ----------
-function cabStash(){if(!S.cabs){S.cabs=[{name:'Coffret 1'}];S.cur=0}const c=S.cabs[S.cur]||(S.cabs[S.cur]={});Object.assign(c,{enc:S.enc,devs:S.devs,wires:S.wires,ducts:S.ducts,door:S.door||[],opts:S.opts,rails:S.rails})}
-function cabLoad(i){const c=S.cabs[i];S.cur=i;S.enc=c.enc;S.devs=c.devs;S.wires=c.wires;S.ducts=c.ducts;S.door=c.door||[];S.opts=c.opts||S.opts;S.rails=c.rails;selR=null}
-function cabSwitch(i){if(i===S.cur)return;cabStash();cabLoad(i);sel=null;selW=null;selD=null;selDoor=null;selDoor=null;ms.clear();pend=null;ensureDucts();sync();check();fit()}
-function cabAdd(){cabStash();const e=S.enc;S.cabs.push({name:'Coffret '+(S.cabs.length+1),enc:{type:e.type,w:e.w,h:e.h,d:e.d,pitch:e.pitch},devs:[],wires:[],ducts:undefined,door:[],opts:S.opts});cabLoad(S.cabs.length-1);sel=null;ms.clear();ensureDucts();sync();fit()}
+function cabStash(){if(!S.cabs){S.cabs=[{name:'Coffret 1'}];S.cur=0}const c=S.cabs[S.cur]||(S.cabs[S.cur]={});Object.assign(c,{enc:S.enc,devs:S.devs,wires:S.wires,tubes:S.tubes||[],ducts:S.ducts,door:S.door||[],opts:S.opts,rails:S.rails})}
+function cabLoad(i){const c=S.cabs[i];S.cur=i;S.enc=c.enc;S.devs=c.devs;S.wires=c.wires;S.tubes=c.tubes||[];S.ducts=c.ducts;S.door=c.door||[];S.opts=c.opts||S.opts;S.rails=c.rails;selR=null}
+function cabSwitch(i){if(i===S.cur)return;cabStash();cabLoad(i);selT=null;tpend=null;sel=null;selW=null;selD=null;selDoor=null;selDoor=null;ms.clear();pend=null;ensureDucts();sync();check();fit()}
+function cabAdd(){cabStash();const e=S.enc;S.cabs.push({name:'Coffret '+(S.cabs.length+1),enc:{type:e.type,w:e.w,h:e.h,d:e.d,pitch:e.pitch},devs:[],wires:[],tubes:[],ducts:undefined,door:[],opts:S.opts});cabLoad(S.cabs.length-1);sel=null;ms.clear();ensureDucts();sync();fit()}
 function cabRen(i){const n=prompt('Nom du coffret :',S.cabs[i].name);if(n&&n.trim()){S.cabs[i].name=n.trim();render()}}
 function cabDel(i){if(S.cabs.length<2)return;if(!confirm('Supprimer « '+S.cabs[i].name+' » et tout son contenu ?'))return;cabStash();S.cabs.splice(i,1);cabLoad(Math.min(i,S.cabs.length-1));sel=null;ms.clear();ensureDucts();sync();fit()}
 function renderCabs(){const b=$('cabbar');if(!b)return;if(!S.cabs){S.cabs=[{name:'Coffret 1'}];S.cur=0}
@@ -2087,6 +2206,7 @@ function renderCabs(){const b=$('cabbar');if(!b)return;if(!S.cabs){S.cabs=[{name
 function setView(v){const was=viewMode;viewMode=v;pend=null;const off=v==='sch'||v==='door';
  if(v==='sch'&&was!=='sch'){try{const L=layoutSch();if(schF<L.off)schF=L.off}catch(e){}}
  if(v==='door'){wireMode=false;$('bwire').textContent='🔌 Câblage : OFF';$('bwire').style.background=''}
+ if(off&&tubeMode){tubeMode=false;tpend=null;$('btube').textContent='🌬 Tuyauterie air : OFF';$('btube').style.background=''}$('btube').disabled=off;
  $('bwire').disabled=v==='door';['bduct','bcross','badh','badv','bdreset'].forEach(i=>$(i).disabled=off);
  $('bview').textContent=v==='sch'?'🧊 Retour vue 3D':'📐 Schéma électrique';$('bview').style.background=v==='sch'?'#1f6feb':'';
  $('bdoor').textContent=v==='door'?'🧊 Retour intérieur':'🚪 Porte fermée';$('bdoor').style.background=v==='door'?'#1f6feb':'';
@@ -2259,6 +2379,8 @@ function cableCsv(){const R=wireCalc(),rows=[['Repère','Potentiel','Origine','D
    rows.push([d.tag||'',d.cab||it.cab,'M'+it.gl+(d.side==='h'?' (haut)':' (bas)'),d.dest||it.name,cn,'',d.len?String(d.len):'',''])})}
  if(pext.length){rows.push([]);rows.push(['Tubes pneumatiques extérieurs','Tube','Passe-cloison','Destination','','','Longueur (m)','']);
   pext.forEach(d=>{const it=ALL[d.ref];rows.push([d.tag||'',d.cab||it.cab,it.ref+(d.side==='h'?' (haut)':' (bas)'),d.dest||'','','',d.len?String(d.len):'',''])})}
+ if(TB().length){rows.push([]);rows.push(['Tuyauterie pneumatique (dans l’armoire, hors goulottes)','Tube','Origine','Destination','','','Longueur (m)','']);
+  TB().forEach(t=>rows.push([tName(t),'Tube PU Ø'+(t.d||8)+' '+(TCOL[t.col]||TCOL.bleu)[0].toLowerCase(),tendLabel(t.a),tendLabel(t.b),'','',String(tLen(t)).replace('.',','),'']))}
  return '﻿'+rows.map(r=>r.join(';')).join('\n')}
 // ---- rapport complet
 function schSvgs(){const sv=viewMode,sf=schF;viewMode='sch';const L=layoutSch(),out=[];schOut=true;for(let f=0;f<L.nF;f++){schF=f;drawSch();out.push(svg.outerHTML)}schOut=false;viewMode=sv;schF=sf;render();folHide();return out}
@@ -2284,7 +2406,7 @@ const HELP=[
 ['sim','2 ter. Simulation (automate, installation)','<ol><li>Placez une <b>CPU Siemens</b> puis collez-lui des cartes DI/DQ sur le rail : elles forment une <b>station</b> (cadre vert) avec adresses %I / %Q automatiques ; elles se déplacent ensemble.</li><li>Câblez les sorties de carte aux bobines de contacteurs <b>24 V (LC1D…BD)</b> ou aux voyants de porte, et les boutons de porte aux entrées.</li><li>Onglet <b>Simulation</b> : <b>Programme</b> (ladder par réseaux, plusieurs blocs, tempos, compteurs, variables nommées), <b>GRAFCET</b> (étapes, actions N/S/R, transitions « ET / OU / NON / 5s »), <b>Installation</b> (cuves, pompes, vannes, capteurs de niveau, moteurs, boutons terrain).</li><li><b>▶ Démarrer</b> : LED des cartes, contacteurs, voyants et process s’animent en temps réel. En vue <b>Porte</b>, cliquez les boutons ; dans <b>Stations / E-S</b>, forcez une entrée.</li><li>Le bouton <b>🎓 Exemple : remplissage de cuve</b> charge un projet complet.</li></ol>'],
 ['poly','2 quater. Projet type : préparation de polymère','<p>Bouton <b>🏭 Projet : préparation de polymère</b> (onglets Aide ou Simulation). Installation : silo de polymère (capteur de présence en fond, vibreur), vis doseuse, soufflerie vers la cuve de préparation, électrovanne d’eau avec pressostat (1,6 à 2 bar), cuve de préparation avec agitateur, pompe de transfert, cuve de stockage. Armoire : automate S7-1500 SP, 5 départs moteurs (GV2 + contacteur 24 V), sectionneur, arrêt d’urgence, marche/arrêt, voyants.</p><p>Le GRAFCET reprend le tableau des conditions :</p><table class="rt"><tr><th>Étape</th><th>Eau</th><th>Soufflage</th><th>Agitateur</th><th>Vis</th><th>Pompe</th><th>Niveau prép.</th><th>Temps</th></tr><tr><td>1 Départ cycle</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>non</td><td>10 %</td><td>0</td></tr><tr><td>2 Dosage</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>non</td><td>26 %</td><td>1\'38</td></tr><tr><td>3 Agitation</td><td>oui</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>57 %</td><td>4\'39 (3 min de dosage)</td></tr><tr><td>4 Fin remplissage</td><td>oui</td><td>oui</td><td>non</td><td>non</td><td>non</td><td>94 %</td><td>8\'26</td></tr><tr><td>5 Fin de cycle</td><td>non</td><td>non</td><td>oui</td><td>non</td><td>non</td><td>94 %</td><td>21\'39 (20 min de mélange)</td></tr><tr><td>6 Transfert</td><td>non</td><td>oui</td><td>non</td><td>non</td><td>oui</td><td>94 → 10 %</td><td>7\'07</td></tr></table><p>Lancez la simulation en vitesse ×20 ou ×50 : le cycle complet dure environ 29 minutes simulées. Les niveaux se lisent dans l’onglet Installation, les étapes dans GRAFCET.</p>'],
 ['place','3. Placer des équipements','<ol><li>Dans le catalogue (à gauche), utilisez la <b>recherche</b> (référence ou nom, ex. « GV2ME10 », « ATV320 », « PT 10 ») ou ouvrez un groupe.</li><li><b>Glissez</b> la carte de l’appareil sur la zone de travail : il se pose sur le rail le plus proche et s’aimante à son voisin.</li><li><b>Relais</b> : groupe « Schneider · Zelio – relais de commande » (RXM 2 et 4 OF, RXG 2 OF, RSB 1 OF, bobines 24 V DC, 48 V DC, 48 V AC et 230 V AC, repère KA, embase ajoutée automatiquement à la nomenclature) ; groupes « Pilz · PNOZ » et « Dold · Safemaster » pour les relais de sécurité (repère KS). Au schéma, un relais de commande est dessiné avec sa bobine A1-A2 et ses inverseurs (x1 commun, x2 repos, x4 travail) ; une sortie d’automate reliée à A1 pilote la bobine dans la simulation.</li><li><b>Mesure d’énergie Siemens</b> (groupe ET 200SP) : cartes AI Energy Meter 480VAC HF (6ES7134-6PA21-0BU0, BaseUnit type U0 6ES7193-6BP00-0BU0) et ST (6ES7134-6PA20-0BD0, BaseUnit type D0 6ES7193-6BP00-0BD0). Collez la carte à la station (CPU ou IM) ; sa BaseUnit est ajoutée à la nomenclature. Bornes : tensions L1, L2, L3, N et courants 1S1/1S2, 2S1/2S2, 3S1/3S2 (transformateurs de courant). La carte est dessinée sur les folios de puissance avec son raccordement.</li><li><b>Automates S7-1500</b> (groupe Siemens · S7-1500) : CPU 1511-1 PN à 1518-4 PN/DP, CPU de sécurité 1511F/1516F, interface ET 200MP IM 155-5 PN, alimentations système PS 25 W / 60 W (à gauche de la CPU) et alimentations de charge PM 1507, modules DI / DQ / AI / AQ. Collez les modules à droite de la CPU : ils forment une station (adresses %I/%Q/%IW/%QW, folios automate). La nomenclature ajoute la carte mémoire et le rail profilé pour chaque CPU, et un connecteur frontal 40 points par module.</li><li>Cliquez un appareil pour afficher ses <b>propriétés</b> à droite : repère (QM1, KM1…), alimentation, commentaire. Le bouton <b>Supprimer</b> ou la touche <b>Suppr</b> l’enlève.</li><li>Pour déplacer : glissez l’appareil. <b>Maj + clic</b> ajoute ou retire de la sélection, un <b>cadre de sélection</b> (clic vide + glisser) sélectionne plusieurs appareils.</li></ol><p>Marques disponibles : Schneider (GV2, iC60, iID, TeSys D, Phaseo, ATV320/ATV630/ATV650), Siemens (ET 200SP, ET 200S, SITOP), Phoenix Contact (borniers). Groupe <b>Borniers sur rail DIN</b> : répartiteurs Ph+N, N, PE, <b>24 V</b>, <b>0 V</b> et 24 V/0 V. Groupe <b>Passe-cloisons · câbles extérieurs</b> : presse-étoupes M16…M40 avec câble de départ moteur (4G), arrivée (3G/5G), commande (7G/12G), 24 V, paire instrumentation, réseau ; se posent le long du bas (ou du haut) du coffret, et la destination / longueur se saisit dans les propriétés (reprise dans le Câbles CSV). Vos propres composants se créent dans l’onglet Bibliothèque.</p>'],
-['pneu','3 bis. Pneumatique : distributeurs, panoplies, traitement de l’air','<ul><li>Groupes du catalogue : <b>AZ Pneumatica · distributeurs ISO 1 sur embase MLD1</b> (152 ME 5/2 monostable, 152 EE 5/2 bistable, 153C/153A/153P EE 5/3), <b>AZ Pneumatica · distributeurs en ligne G1/4</b> (522 ME, 522 EE, 322 ME), <b>SMC · traitement de l’air</b> (filtre-régulateur AW, régulateur AR, filtre AF, lubrificateur AL, vanne de sectionnement cadenassable VHS, mise en pression progressive AV, tailles 20 / 30 / 40) et <b>Passe-cloisons pneumatiques</b> (KQ2E Ø6 à Ø12, arrivée G1/2).</li><li>Ces éléments se <b>vissent sur le fond de l’armoire</b> : ils ne vont pas sur un rail DIN. Raccourcissez ou supprimez un rail (vue 3D, clic sur le rail) pour leur faire de la place ; les Contrôles signalent un élément pneumatique posé sur un rail.</li><li><b>Panoplie</b> : posez les distributeurs ISO 1 (et les embases de réserve MLD1) côte à côte : ils s’aimantent et forment une panoplie unique (cadre « PN1 · panoplie MLD1 · n postes »), avec les plaques d’extrémité (alimentation 1, échappements 3 / 5). Une embase MLD1 par poste et un kit de plaques d’extrémité par panoplie sont ajoutés à la nomenclature.</li><li><b>Ensemble FRL</b> : les modules SMC d’une même taille collés côte à côte (axes des orifices alignés) forment un ensemble « FRL1 » ; une entretoise de liaison par jonction est ajoutée à la nomenclature.</li><li><b>Bobines</b> : les distributeurs sont vendus sans bobine. Dans le panneau de droite, choisissez la bobine Ø22 mm (24 V DC 3 W par défaut, 24 / 110 / 230 V AC) : bobine et connecteur EN 175301-803 sont ajoutés à la nomenclature. Bornes : 1, 2 et PE (Y14-… / Y12-… pour un bistable ou un 5/3). Câblez la borne 1 sur une sortie automate et la borne 2 au 0 V : le distributeur apparaît sur le folio automate et réagit en simulation (position 14 / 12, mémoire du bistable, centre du 5/3).</li><li>Champ <b>Fonction / récepteur</b> (ex. « Vérin V1 sortie de tige ») : repris dans le cartouche de la voie sur le folio automate. Les éléments sans partie électrique (FRL, embases, passe-cloisons) n’apparaissent pas au schéma électrique ; les passe-cloisons sont listés dans « Câbles CSV » (tubes pneumatiques extérieurs).</li><li>Références et cotes indicatives (codes AZ : 152 ME = 00.112.4, 522 ME = 01.009.3, embase MLD1 = 00.071.2) : à vérifier avant commande.</li></ul>'],
+['pneu','3 bis. Pneumatique : distributeurs, panoplies, traitement de l’air','<ul><li>Groupes du catalogue : <b>AZ Pneumatica · distributeurs ISO 1 sur embase MLD1</b> (152 ME 5/2 monostable, 152 EE 5/2 bistable, 153C/153A/153P EE 5/3), <b>AZ Pneumatica · distributeurs en ligne G1/4</b> (522 ME, 522 EE, 322 ME), <b>SMC · traitement de l’air</b> (filtre-régulateur AW, régulateur AR, filtre AF, lubrificateur AL, vanne de sectionnement cadenassable VHS, mise en pression progressive AV, tailles 20 / 30 / 40) et <b>Passe-cloisons pneumatiques</b> (KQ2E Ø6 à Ø12, arrivée G1/2).</li><li>Ces éléments se <b>vissent sur le fond de l’armoire</b> : ils ne vont pas sur un rail DIN. Raccourcissez ou supprimez un rail (vue 3D, clic sur le rail) pour leur faire de la place ; les Contrôles signalent un élément pneumatique posé sur un rail.</li><li><b>Panoplie</b> : posez les distributeurs ISO 1 (et les embases de réserve MLD1) côte à côte : ils s’aimantent et forment une panoplie unique (cadre « PN1 · panoplie MLD1 · n postes »), avec les plaques d’extrémité (alimentation 1, échappements 3 / 5). Une embase MLD1 par poste et un kit de plaques d’extrémité par panoplie sont ajoutés à la nomenclature.</li><li><b>Ensemble FRL</b> : les modules SMC d’une même taille collés côte à côte (axes des orifices alignés) forment un ensemble « FRL1 » ; une entretoise de liaison par jonction est ajoutée à la nomenclature.</li><li><b>Bobines</b> : les distributeurs sont vendus sans bobine. Dans le panneau de droite, choisissez la bobine Ø22 mm (24 V DC 3 W par défaut, 24 / 110 / 230 V AC) : bobine et connecteur EN 175301-803 sont ajoutés à la nomenclature. Bornes : 1, 2 et PE (Y14-… / Y12-… pour un bistable ou un 5/3). Câblez la borne 1 sur une sortie automate et la borne 2 au 0 V : le distributeur apparaît sur le folio automate et réagit en simulation (position 14 / 12, mémoire du bistable, centre du 5/3).</li><li>Champ <b>Fonction / récepteur</b> (ex. « Vérin V1 sortie de tige ») : repris dans le cartouche de la voie sur le folio automate. Les éléments sans partie électrique (FRL, embases, passe-cloisons) n’apparaissent pas au schéma électrique ; les passe-cloisons sont listés dans « Câbles CSV » (tubes pneumatiques extérieurs).</li><li><b>Tuyauterie d’air</b> : onglet <b>Câblage</b> → bouton <b>🌬 Tuyauterie air</b> (choisissez le Ø du tube à côté : 4 à 12 mm). Les orifices apparaissent en ronds bleus : alimentation <b>1</b> de la panoplie (plaque d’extrémité gauche), sorties <b>4 / 2</b> de chaque poste, <b>IN / OUT</b> d’un ensemble FRL, 1 / 2 / 4 d’un distributeur en ligne, côté intérieur des passe-cloisons. Cliquez un orifice puis un autre : le tube est posé <b>par-dessus les équipements, sans jamais passer par les goulottes</b>. Glissez un tube (ou sa poignée jaune) pour changer son trajet ; « ⟲ Redresser » le remet droit. Panneau de droite : Ø, couleur, repère, longueur à couper (tracé + 10 % + 15 cm). Suppr = supprimer le tube.</li><li>La nomenclature ajoute les couronnes de tube PU (20 m) par Ø et couleur, un raccord instantané par orifice (filetage de l’orifice) et un té quand plusieurs tubes partent du même orifice ; « Câbles CSV » liste la tuyauterie ; les contrôles signalent les orifices non raccordés et un Ø de tube différent du passe-cloison. En simulation, les tubes sous pression sont animés (selon la position 14 / 12 des distributeurs).</li><li>Références et cotes indicatives (codes AZ : 152 ME = 00.112.4, 522 ME = 01.009.3, embase MLD1 = 00.071.2 ; tubes SMC TU…, raccords KQ2…) : à vérifier avant commande.</li></ul>'],
 ['edit','4. Édition : copier, aligner, annuler','<ul><li><b>Annuler / Rétablir</b> : Ctrl+Z / Ctrl+Y (historique illimité en session).</li><li><b>Copier / Coller / Dupliquer</b> : Ctrl+C, Ctrl+V, Ctrl+D. Les câbles entre appareils copiés sont recopiés.</li><li><b>Tout sélectionner</b> : Ctrl+A.</li><li><b>Aligner sur le rail</b>, <b>Serrer</b> (supprime les espaces) et <b>Répartir</b> régulièrement s’appliquent à la sélection.</li></ul>'],
 ['duct','5. Goulottes','<p>Les goulottes (canaux de câblage) sont créées automatiquement entre les rails. Vous pouvez les modifier dans l’onglet <b>Câblage</b> :</p><ul><li><b>➕ Goulotte ↔ / ↕</b> ajoute une goulotte horizontale ou verticale.</li><li><b>Glisser</b> une goulotte la déplace, les <b>poignées jaunes</b> à ses extrémités l’allongent. Dans le panneau de droite : longueur, largeur, position, pivoter, supprimer.</li><li><b>Largeur</b> : tapez une valeur ou cliquez une largeur standard (25, 30, 40, 60, 80, 100, 120 mm) ; la goulotte reste centrée sur sa position.</li><li><b>Couleur / usage</b> : gris (standard), <b>rouge – puissance</b>, <b>bleu – commande</b>, orange, vert, noir, blanc, pour séparer les câbles de puissance des câbles de commande. La légende des couleurs apparaît sur le folio d’implantation.</li><li><b>⇉ Appliquer à toutes</b> recopie la largeur et la couleur de la goulotte sélectionnée sur toutes les goulottes du même sens (horizontales ou verticales).</li><li><b>↺ Goulottes auto</b> remet la disposition automatique.</li><li><b>🧰 Câbles en goulotte</b> affiche ou masque les câbles à l’intérieur des goulottes ; <b>✂ Câbles croisés</b> masque les câbles qui se croisent pour y voir clair.</li></ul>'],
 ['wire','6. Câbler','<ol><li>Onglet <b>Câblage</b> : choisissez le <b>type de câble</b> (L1 marron, L2 noir, L3 gris, N bleu, PE vert/jaune, <b>24 V bleu foncé</b>, <b>0 V blanc</b>, signal violet, <b>paire instrumentation 4-20 mA : + rouge / 0 V − blanc</b>, réseau PROFINET…). Le type est <b>choisi automatiquement</b> d’après la borne quand c’est possible (24V, 0V, N, PE, L1…, voies DI/DQ, AI/AQ, I+/I−).</li><li>Cliquez <b>🔌 Câblage : OFF</b> pour passer en ON : toutes les bornes apparaissent avec leur <b>nom écrit à côté</b> (bouton « 🏷 Noms des bornes » pour l’afficher ou le masquer).</li><li>Cliquez une borne puis une deuxième borne : le câble est créé et <b>suit les goulottes par le plus court chemin</b>.</li><li>Survolez une borne ou un câble pour voir tout son chemin. Cliquez un câble pour le sélectionner : dans le panneau de droite, changez son <b>type</b>, son <b>repère</b>, sa <b>section</b>, ajoutez des <b>goulottes à traverser</b> dans l’ordre voulu, ou supprimez-le.</li><li>Vous pouvez aussi <b>glisser le milieu d’un câble sur une goulotte</b> pour l’y faire passer.</li><li>Les ports RJ45 ne se relient qu’à d’autres ports RJ45 (type réseau).</li></ol><p><b>🔢 Repères auto</b> donne W1, W2… aux câbles. <b>Numéroter par potentiel</b> (onglet Contrôles) donne le même numéro à tous les câbles d’un même potentiel électrique, comme en câblage réel.</p>'],
@@ -2550,7 +2672,8 @@ function pnDraw(dv,it,T,x,y,w,h){const cx=x+w/2,p=it.pn,fit=(fx,fy,r,l)=>`<circl
   g+=txt(cx,bt+14,'αz',7,'#2a6fb8')+txt(cx,bt+18.6,'MADE IN ITALY',1.7,'#5b6570')+pnFn(bx+2,bt+24,bw-4,it.fn,!bi);
   const ty=(bt+bb)/2+12;g+=`<text x="${cx}" y="${ty}" font-size="${Math.min(6.4,bw*.2)}" fill="#1b2633" text-anchor="middle" font-family="Segoe UI,Arial" font-weight="600" transform="rotate(-90 ${cx} ${ty})">${esc(it.ref)}</text>`
    +txt(cx,bb-(bi?6:16),'max 10 bar',2.2,'#4a5560');
-  if(!mld){g+=fit(x+w*.3,bt+40,3.2,'4')+fit(x+w*.7,bt+40,3.2,'2')+fit(cx,bb-(bi?20:30),3.6,'1')+sil(x+w*.22,bb-(bi?9:20),2.2)+sil(x+w*.78,bb-(bi?9:20),2.2)}
+  const v3=/^3/.test(it.fn||'');if(mld){if(!v3)g+=fit(x+w*.3,y+it.ax+40,3.2,'4');g+=fit(x+w*.7,y+it.ax+40,3.2,'2')}
+  if(!mld){g+=(v3?'':fit(x+w*.3,bt+40,3.2,'4'))+fit(x+w*.7,bt+40,3.2,'2')+fit(cx,bb-(bi?20:30),3.6,'1')+sil(x+w*.22,bb-(bi?9:20),2.2)+sil(x+w*.78,bb-(bi?9:20),2.2)}
   g+=R(cx-3,bt+3.5,6,3,'#2a6fb8',.8)+pnCoil(x,y,w,T,y+15,'14',-1);if(bi)g+=pnCoil(x,y,w,T,c1,'12',1);
   return ['#b9c0c7','#dde1e5','#8a9198',g]}
  // modules SMC (taille 20/30/40) : corps sur l'axe des orifices, bouton/poignée au-dessus, cuve en dessous

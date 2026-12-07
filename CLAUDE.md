@@ -52,6 +52,11 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   Bobines Ø22 `PNCOIL` (choix `d.coil`, bornes t#=1, b#=2, g#=PE ; 2e bobine = 12 en bas), ajoutées à `bomRows` avec connecteur.
   `pnOnly(d)` (sans bobine, ou passe-cloison `use:'pn'` KQ2E) exclu du schéma (`schDevs`, `schRows`) ; symbole `pnSymX`/`pnFn`.
   Simulation : bobines dans `bindings` (`c` = n° de bobine), `SIM.vpos` = position 14/12/0 (mémoire bistable).
+  Tuyauterie d'air `S.tubes` [{id,a:{dev,p},b:{dev,p},d (Ø mm),col (`TCOL`),label,m (point de passage)}] (par coffret) :
+  orifices `aports(d)` (pv 4/2 [+1 en ligne], '1' sur le 1er poste d'une panoplie, FRL in/out aux extrémités via `pnNb`,
+  passe-cloison `use:'pn'` 'a'), tracé Bézier `tubeGeo` PAR-DESSUS les équipements (jamais dans les goulottes), `drawTubes`,
+  mode `tubeMode` (bouton `#btube`, Ø `#tdia`, `portClick`, `tpend`), sélection `selT`/`tSel()`, `startTubeDrag`, `renderTubeProps`,
+  `tubeBom` (couronnes TU…-20, raccords KQ2H, tés KQ2T), `tubeChecks`, `tPress()` (orifices sous pression en simulation).
   Relais de sécurité Pilz PNOZ / Dold Safemaster : custom `sub:'srly'` (tagp KS, `SRL(...)`). Bobines `rly` pilotées par la simulation (`bindings`).
   Variantes : ic60 + `sw:1` = interrupteur iSW (pas de déclencheur) ; lc1d + `mod:1,poles` = contacteur modulaire iCT
   (bobine toujours t3/b3, 4e pôle = t4/b4) ; custom + `sub` ('lrd','prd','ipc') = dessin dédié ; vfd + `in1` = entrée 1~.
