@@ -44,6 +44,14 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   PS 25W/60W = custom (bornes bas), PM 1507 = psu ; dessin 3D commun `s15Draw` ; folio cfg affiche « S7-1500 ».
   Pupitres IHM en façade : entrées `DT` avec `s:'hmi'` + `ref`, `brand`, `fw/fh` (façade), `cw/ch` (découpe), `pw` (W) ;
   `hmiS(t)`, `dty(t)` (hauteur des bornes), `dHalf(t)` (encombrement pour `addDoor`) ; liste « ＋ Pupitre IHM… » (`#dhmi`).
+  Pneumatique (kind `pn`, vissée sur le fond, PAS de rail DIN : `pnSnap` pose libre au mm, aimantée au voisin ; `pnFree` place libre
+  hors rails/goulottes ; `check` = recouvrement de rectangles) : `pn:'pv'` distributeurs AZ Pneumatica (`fn` 52M/52B/53C/53A/53P/32M,
+  `coils` 1–2, `mount` 'mld' = sur embase MLD1 00.071.2 en `acc`, 'inl' = G1/4), `pn:'emb'` embase de réserve, `pn:'frl'` SMC
+  AW/AR/AF/AL/VHS/AV tailles 20/30/40 (`ax` = axe des orifices depuis le haut). `pnGroups()` : postes MLD1 côte à côte = panoplie PNx,
+  modules SMC de même taille = ensemble FRLx (`pnFrames`, kit plaques d'extrémité / entretoises Y…00T dans `bomRows`).
+  Bobines Ø22 `PNCOIL` (choix `d.coil`, bornes t#=1, b#=2, g#=PE ; 2e bobine = 12 en bas), ajoutées à `bomRows` avec connecteur.
+  `pnOnly(d)` (sans bobine, ou passe-cloison `use:'pn'` KQ2E) exclu du schéma (`schDevs`, `schRows`) ; symbole `pnSymX`/`pnFn`.
+  Simulation : bobines dans `bindings` (`c` = n° de bobine), `SIM.vpos` = position 14/12/0 (mémoire bistable).
   Relais de sécurité Pilz PNOZ / Dold Safemaster : custom `sub:'srly'` (tagp KS, `SRL(...)`). Bobines `rly` pilotées par la simulation (`bindings`).
   Variantes : ic60 + `sw:1` = interrupteur iSW (pas de déclencheur) ; lc1d + `mod:1,poles` = contacteur modulaire iCT
   (bobine toujours t3/b3, 4e pôle = t4/b4) ; custom + `sub` ('lrd','prd','ipc') = dessin dédié ; vfd + `in1` = entrée 1~.
