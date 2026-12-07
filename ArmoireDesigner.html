@@ -212,7 +212,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:3px 4px;border-bottom:1p
 <div id="status">Glissez un équipement du catalogue vers un rail DIN. Suppr = supprimer · Ctrl+D = dupliquer · Ctrl+molette = zoom · bouton « Câblage » pour relier les bornes</div>
 
 <script>
-const APP_VER='1.0.14';
+const APP_VER='1.0.15';
 try{document.getElementById('appver').textContent='v'+APP_VER;document.title='Armoire Designer v'+APP_VER}catch(e){}
 // ---------- CATALOGUE (cotes indicatives en mm : à vérifier sur fiche constructeur) ----------
 const GVR=[['01','0,10–0,16',''],['02','0,16–0,25',''],['03','0,25–0,40',''],['04','0,40–0,63',''],['05','0,63–1',''],['06','1–1,6',''],['07','1,6–2,5',''],['08','2,5–4','1,5'],['10','4–6,3','2,2'],['14','6–10','4'],['16','9–14','5,5'],['20','13–18','7,5'],['21','17–23','9'],['22','20–25','11'],['32','24–32','15']];
@@ -2235,9 +2235,10 @@ $('doorbtns').innerHTML=Object.entries(DT).filter(([k,v])=>!v.ref).map(([k,v])=>
 $('dhmi').onchange=()=>{const k=$('dhmi').value;$('dhmi').value='';if(k)addDoor(k)};
 $('doorbtns').querySelectorAll('button').forEach(b=>b.onclick=()=>addDoor(b.dataset.k));
 
-try{const l=JSON.parse(localStorage.getItem('armoire'));if(l&&l.enc)S=migS(l)}catch(e){}
-regLib();if(!S.cabs){S.cabs=[{name:'Coffret 1'}];S.cur=0}adoptCustom(S);
-S.devs=S.devs.filter(d=>ALL[d.ref]);{const ex=new Set(S.devs.concat(S.door||[]).map(d=>d.id));S.wires=(S.wires||[]).filter(w=>ex.has(w.a.dev)&&ex.has(w.b.dev))}ensureDucts();sync();renderPal();fit();loadImgs();histReset();updHist();
+// chargement du dernier projet : appelé à la FIN du script (toutes les constantes sont alors initialisées)
+function initLoad(){try{const l=JSON.parse(localStorage.getItem('armoire'));if(l&&l.enc)S=migS(l)}catch(e){}
+ regLib();if(!S.cabs){S.cabs=[{name:'Coffret 1'}];S.cur=0}adoptCustom(S);
+ S.devs=S.devs.filter(d=>ALL[d.ref]);{const ex=new Set(S.devs.concat(S.door||[]).map(d=>d.id));S.wires=(S.wires||[]).filter(w=>ex.has(w.a.dev)&&ex.has(w.b.dev));if(S.tubes)S.tubes=S.tubes.filter(t=>ex.has(t.a.dev)&&ex.has(t.b.dev))}ensureDucts();sync();renderPal();fit();loadImgs();histReset();updHist()}
 // ====== MODULE PRO : calculs, thermique, chiffrage, fabrication, sauvegardes, liaisons ======
 const RHO=0.0225;
 const SN=[[10,1.5],[16,2.5],[25,4],[32,6],[40,10],[63,16],[80,25],[100,35],[125,50],[160,70],[200,95],[1e9,120]];
@@ -3009,6 +3010,9 @@ $('brev').onclick=revModal;$('bbak').onclick=bkModal;
 $('bcalc').onclick=showCalc;$('btherm').onclick=showTherm;$('bprice').onclick=showPrice;$('bnet').onclick=numberNets;$('blinks').onclick=linksModal;
 $('bpoly').onclick=polyExample;$('bsimpoly').onclick=polyExample;$('bhelp').onclick=()=>showHelp();$('bex').onclick=loadExample;$('bkeys').onclick=()=>showHelp('keys');
 $('fl').addEventListener('change',()=>{setTimeout(()=>{bkLast=''},0)});
+try{initLoad()}catch(e){console.error('Chargement du projet impossible',e);try{localStorage.setItem('armoireCrash',localStorage.getItem('armoire')||'');localStorage.removeItem('armoire')}catch(_){}
+ try{S={enc:{type:'Coffret',w:600,h:800,d:250,pitch:200},devs:[],wires:[],tubes:[],door:[],uid:1,cabs:[{name:'Coffret 1'}],cur:0};ensureDucts();sync();renderPal();fit();histReset();updHist()}catch(_){}
+ setTimeout(()=>{try{toast('Le dernier projet n’a pas pu être rouvert (erreur). Il est conservé : rechargez-le depuis Fichier → Sauvegardes, ou ouvrez votre fichier .json.')}catch(_){}},8000)}
 (function(){let seen=false;try{seen=localStorage.getItem('armoireHelpSeen')==='1'}catch(e){}if(!seen)setTimeout(()=>{if(!$('mbg'))showHelp()},6800)})();
 (function(){const sp=document.getElementById('splash');if(!sp)return;let done=false;
  const end=()=>{if(done)return;done=true;sp.classList.add('out');setTimeout(()=>sp.remove(),800)};
