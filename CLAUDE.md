@@ -61,6 +61,7 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   Contacts auxiliaires TeSys GV (gv2/gv2p) : `d.aux` = clé de `GVAUX` (GVAE1/11/20, GVAD1010/0110/1001/0101 ; contacts
   [haut,bas,type no/nc/fno/fnc]), `gvAux(d)` ; bornes x# (haut) / y# (bas), bloc frontal (largeur inchangée), contacts au
   schéma dans `symbol()`, `bomRows`, entrées automate via `bindings` (`k:'aux'`), `d.trip` = déclenché en simulation.
+  Catalogue : groupe `GAUX` (`auxPal`, cartes `data-ref="aux:GVAE11"`, hors `ALL`) ; dépôt/double-clic → `dropGvAux` → `setGvAux`.
   Variantes : ic60 + `sw:1` = interrupteur iSW (pas de déclencheur) ; lc1d + `mod:1,poles` = contacteur modulaire iCT
   (bobine toujours t3/b3, 4e pôle = t4/b4) ; custom + `sub` ('lrd','prd','ipc') = dessin dédié ; vfd + `in1` = entrée 1~.
   Préfixes de repère : `TAGP` par kind, ou `tagp` sur l'article. Groupes du catalogue fermés par défaut (`PALOPEN`).
