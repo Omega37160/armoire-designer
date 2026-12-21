@@ -58,8 +58,10 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   mode `tubeMode` (bouton `#btube`, Ø `#tdia`, `portClick`, `tpend`), sélection `selT`/`tSel()`, `startTubeDrag`, `renderTubeProps`,
   `tubeBom` (couronnes TU…-20, raccords KQ2H, tés KQ2T), `tubeChecks`, `tPress()` (orifices sous pression en simulation).
   Relais de sécurité Pilz PNOZ / Dold Safemaster : custom `sub:'srly'` (tagp KS, `SRL(...)`). Bobines `rly` pilotées par la simulation (`bindings`).
-  Contacts auxiliaires TeSys GV (gv2/gv2p) : `d.aux` = clé de `GVAUX` (GVAE1/11/20, GVAD1010/0110/1001/0101 ; contacts
-  [haut,bas,type no/nc/fno/fnc]), `gvAux(d)` ; bornes x# (haut) / y# (bas), bloc frontal (largeur inchangée), contacts au
+  Contacts auxiliaires TeSys GV (gv2/gv2p) : `GVAUX` (contacts [haut,bas,type no/nc/fno/fnc], `s:1` = latéral gauche).
+  `d.aux` = bloc frontal GVAE1/11/20 (bornes x0/x1-y0/y1, largeur inchangée) ; `d.auxs` = bloc latéral GVAN11/20 ou GVAD…
+  (bornes x2/x3-y2/y3, `GVSW`=9 mm à gauche de d.x : `gvLW(d)` dans `snap`/`check`, `gvMakeRoom` décale les voisins ;
+  `migS` migre les GVAD posés en frontal en 1.0.17). `gvAux(d)` = liste [{i,c,side,k}] ; contacts au
   schéma dans `symbol()`, `bomRows`, entrées automate via `bindings` (`k:'aux'`), `d.trip` = déclenché en simulation.
   Catalogue : groupe `GAUX` (`auxPal`, cartes `data-ref="aux:GVAE11"`, hors `ALL`) ; dépôt/double-clic → `dropGvAux` → `setGvAux`.
   Variantes : ic60 + `sw:1` = interrupteur iSW (pas de déclencheur) ; lc1d + `mod:1,poles` = contacteur modulaire iCT
