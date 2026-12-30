@@ -69,6 +69,14 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   `d.jb` = [niv1,niv2] vers la voisine accolée `tbRight(d)` ; `tbBridges()` (unions dans `netsMap` et le schéma), `tbBridgeSvg`
   (calque après les équipements, `TBJY`), `tbChains` → ponts « FBS n-5 / n-3,5 » dans `bomRows`, `tbBridgeSel(l,v)` (sélection
   multiple). Fusible MTB `d.fuse` (`TBFUSE`) : texte du levier, « F 2 A » au schéma, folio bornier, `FUS-5x20-T…` en nomenclature.
+  Cartes à plusieurs bornes par voie : `pl` (libellés, voie j = bornes k où k % nb voies = j) → `pinsOf(it)`, `chPins(it,j)`, `pinCh(it,k)` ;
+  AI 8xI 6ES7134-6GF00 (I0+…I7+, I0−…I7−), AQ 4xU/I 6ES7135-6HD00 (Q0+…Q3+, Q0−…Q3−), 4 voies par folio analogique.
+  Bornier automatique (`ioTbRule`, `ioAutoTB(d)`, `tbSpot`, `TBAUTO`='3210405') : à la pose d'une carte par l'utilisateur
+  (`place(ref,{…,user:1})`, `schPlace`) ; DI/AI → vert (t1) + orange ponté, DQ → orange (t0) + vert ponté, AQ → Q+ orange / Q− vert ;
+  câbles 0,75 mm², + bleu foncé / − blanc. Bornier numéroté : `d.tag`=XDI-n commun, `d.tn`=n° → libellés n.H / n.B (`terms`),
+  `tbFirst`, `tbNumber`, `tbNextName`, `bornStrips` sépare par nom. Folio module (`plcFolio`) : `chain(pin)` suit carte → bornier
+  → 1 appareil terrain → bornier, barrettes = barre de potentiel (`buses`, alimentation en renvoi).
+  Filtre d'affichage des câbles : `O().hideT` (types masqués), bouton `#bwflt`, `wfltSync`, appliqué dans `drawWires`.
   Stations : `renderGroupProps` → `renderStationProps(st)` si la sélection = une station (`stModRow`, `stAct` l/r/x/e/d,
   « Remplacer par… »). `stSolo` = carte sélectionnée seule (double-clic détecté par `stLast` dans le pointerdown de capture, ou
   Alt+clic) ; `startDrag` resserre la station quand la carte en sort. `snap` arrondit au 0,1 mm (bornes de 5,2 mm).
