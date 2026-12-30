@@ -76,6 +76,9 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   câbles 0,75 mm², + bleu foncé / − blanc. Bornier numéroté : `d.tag`=XDI-n commun, `d.tn`=n° → libellés n.H / n.B (`terms`),
   `tbFirst`, `tbNumber`, `tbNextName`, `bornStrips` sépare par nom. Folio module (`plcFolio`) : `chain(pin)` suit carte → bornier
   → 1 appareil terrain → bornier, barrettes = barre de potentiel (`buses`, alimentation en renvoi).
+  Composants perso (`openEditor`) : `tp` = {t#/b#:[x,y,Ø]} mm depuis le coin haut-gauche (glisser dans l'aperçu, « Sur 2 lignes »),
+  `tr` = Ø par défaut ; appliqués dans `terms` (custom). Symbole dessiné `sym` = {w, els:[l/r/c/t, g = groupe], tx:{id:x}} :
+  `symEls` dans `symbol()`, `symW`, `sterms` ; onglet « ✏ Symbole au schéma » (outils, modèles `TPL`, grille 2,5).
   Filtre d'affichage des câbles : `O().hideT` (types masqués), bouton `#bwflt`, `wfltSync`, appliqué dans `drawWires`.
   Stations : `renderGroupProps` → `renderStationProps(st)` si la sélection = une station (`stModRow`, `stAct` l/r/x/e/d,
   « Remplacer par… »). `stSolo` = carte sélectionnée seule (double-clic détecté par `stLast` dans le pointerdown de capture, ou
