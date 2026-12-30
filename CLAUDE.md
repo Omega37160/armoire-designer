@@ -64,6 +64,14 @@ Logiciel de conception d'armoires électriques, en français, pour Windows.
   `migS` migre les GVAD posés en frontal en 1.0.17). `gvAux(d)` = liste [{i,c,side,k}] ; contacts au
   schéma dans `symbol()`, `bomRows`, entrées automate via `bindings` (`k:'aux'`), `d.trip` = déclenché en simulation.
   Catalogue : groupe `GAUX` (`auxPal`, cartes `data-ref="aux:GVAE11"`, hors `ALL`) ; dépôt/double-clic → `dropGvAux` → `setGvAux`.
+  Borniers PTTBS 2 niveaux (tb `lv:2`, var 'mtb' = fusible + couteau, 'og' = simple) : bornes centrées dans la longueur,
+  `TBY` = [14 (niveau 1 orange, t0/b0), 4.2 (niveau 2 vert, t1/b1)] depuis chaque extrémité ; dessin `tbDraw2`. Barrettes
+  `d.jb` = [niv1,niv2] vers la voisine accolée `tbRight(d)` ; `tbBridges()` (unions dans `netsMap` et le schéma), `tbBridgeSvg`
+  (calque après les équipements, `TBJY`), `tbChains` → ponts « FBS n-5 / n-3,5 » dans `bomRows`, `tbBridgeSel(l,v)` (sélection
+  multiple). Fusible MTB `d.fuse` (`TBFUSE`) : texte du levier, « F 2 A » au schéma, folio bornier, `FUS-5x20-T…` en nomenclature.
+  Stations : `renderGroupProps` → `renderStationProps(st)` si la sélection = une station (`stModRow`, `stAct` l/r/x/e/d,
+  « Remplacer par… »). `stSolo` = carte sélectionnée seule (double-clic détecté par `stLast` dans le pointerdown de capture, ou
+  Alt+clic) ; `startDrag` resserre la station quand la carte en sort. `snap` arrondit au 0,1 mm (bornes de 5,2 mm).
   Variantes : ic60 + `sw:1` = interrupteur iSW (pas de déclencheur) ; lc1d + `mod:1,poles` = contacteur modulaire iCT
   (bobine toujours t3/b3, 4e pôle = t4/b4) ; custom + `sub` ('lrd','prd','ipc') = dessin dédié ; vfd + `in1` = entrée 1~.
   Préfixes de repère : `TAGP` par kind, ou `tagp` sur l'article. Groupes du catalogue fermés par défaut (`PALOPEN`).
